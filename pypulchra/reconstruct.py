@@ -663,7 +663,7 @@ def correct_structure_stage(structure: dict, candidates: list, options: dict[str
             - 'diagnostics': A list of diagnostic messages or information.
             - 'remaining_clashes': An integer count of remaining clashes after correction.
     """
-    CLASH_CUTOFF = 2.0  # example cutoff distance for clashes, C code used 1.6
+    CLASH_CUTOFF = 1.6  # example cutoff distance for clashes could be 2.0, original C code used 1.6
     MAX_ITERATIONS = 3  # number of iterations for sidechain correction from C code, = 100 is for backbone not sidechain checks
 
     # Check inputs are good to go:
@@ -699,42 +699,27 @@ def correct_structure_stage(structure: dict, candidates: list, options: dict[str
         # Set up data structures to rotate residues:
         # Group atoms by residue:
         residue_atoms = {}  # build a dictionary that lists the atom IDs for each residue
-        ca_id = {}  # build a dictionary that lists the CA atom ID for each residue for easy lookup later
-        chain_ca = {}  # build a dictionary that lists the CA atom IDs for each chain for easy lookup later
         for atom_id, key in enumerate(atom_keys):
             residue_key = tuple(key[:3])  # (chain, resseq, icode)
             residue_atoms.setdefault(residue_key, []).append(atom_id)   # group atom IDs by residue
-            if key[3] == 'CA':
-                ca_id[residue_key] = atom_id    # don't need setdefault, there should only be one CA atom per residue
-                chain_ca.setdefault(key[0], []).append(residue_key)   # group CA atom IDs by chain
-
-        # Build the frame's dictionary (frame is the coordinate system of the ca for each residue's sidechain placement):
-        frames = {}
-        for _, residue_list in chain_ca.items():
-            if len(residue_list) < 5:
-                continue  # skip chains with less than 5 residues, _extend_ca_trace() needs 5 CA atoms
-
-            # Get a list of ca coordinates from ca_id list
-            ca_coords = []
-            for residue_key in residue_list:
-                ca_coords.append(coords[ca_id[residue_key]])
-            ca_coords = np.array(ca_coords)
-
-            # add two extra CA positions at each end of the chain:
-            extended_ca_coords = _extend_ca_trace(ca_coords)
-
-            for i, residue_key in enumerate(residue_list):
-                # extended[i + 3] corresponds to the next CA's residue
-                # extended[i + 2] corresponds to the current CA's residue
-                # extended[i + 1] corresponds to the previous CA's residue
-                origin, axes = make_local_frame(extended_ca_coords[i + 1], extended_ca_coords[i + 3], extended_ca_coords[i + 2]) # call is previous, next, current
-                frames[residue_key] = np.column_stack((axes[:, 0], axes[:, 2], -axes[:, 1]))
-
 
         # build the candidate pool for each residue:
         candidate_pools = {}
         for pool in candidates:
             candidate_pools[tuple(pool['residue_key'])] = pool
+
+        # Build the frames from the pools:
+        frames = {}
+        for residue_key, pool in candidate_pools.items():
+            # skip pools without a stored frame
+            if 'origin' not in pool or 'axes' not in pool:
+                continue
+
+            # make sure everything in np array:
+            origin = np.array(pool['origin'], dtype=float)
+            axes = np.array(pool['axes'], dtype=float)
+            # store together as a tuple:
+            frames[residue_key] = (origin, axes)
 
         # Clashes check:
         excluded_pairs = build_excluded_pairs(return_structure) # build the set of bonded pairs and sidechain pairs to exclude from clashes
@@ -786,7 +771,8 @@ def correct_structure_stage(structure: dict, candidates: list, options: dict[str
                         raise ValueError(f"Candidate {candidate_id} has {len(local_coords)} coordinates but expected {len(names)} based on atom names for residue {residue_key}")
 
                     # get the global coords:
-                    placement = place_candidate(local_coords, coords[ca_id[residue_key]], frames[residue_key])
+                    origin, axes = frames[residue_key]
+                    placement = place_candidate(local_coords, origin, axes)
 
                     # trial placement:
                     for name, position in zip(names, placement):
