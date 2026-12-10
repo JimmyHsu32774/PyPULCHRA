@@ -591,7 +591,16 @@ def select_original_candidate(candidates, context, options):
 # Author: Caroline
 def _find_clashes(coords, atom_keys, excluded_pairs, clash_cutoff) -> list[tuple[int, int]]:
     """
-    Almost the same as find_close_pairs() (in the file clashes.py) but it filters out backbone-backbone clashes."""
+    Almost the same as find_close_pairs() (in the file clashes.py) but it filters out backbone-backbone clashes.
+    Input: 
+        coords (list[list[float]]): A list of 3D coordinates for atoms, where each inner list contains three floats representing the x, y, and z coordinates of an atom.
+        atom_keys (list[tuple]): A list of tuples, each representing an atom with (chain, resseq, icode, name).
+        excluded_pairs (set[tuple[int, int]]): A set of atom index pairs that should be excluded from consideration.
+        clash_cutoff (float): The distance threshold below which atoms are considered to be in close proximity.
+
+    Output:
+        list[tuple[int, int]]: A list of atom index pairs that are closer than the clash_cutoff distance and are not in the excluded_pairs set, excluding backbone-backbone clashes.
+    """
 
     clashes = find_close_pairs(coords, clash_cutoff, excluded_pairs)
 
@@ -610,6 +619,13 @@ def _find_clashes(coords, atom_keys, excluded_pairs, clash_cutoff) -> list[tuple
 def _count_clashes(residue_key, atom_keys, clash_list) -> int:
     """
     Count the number of clashes that involve atoms from a specific residue.
+    Input:
+        residue_key (tuple): A tuple representing the residue of interest with (chain, resseq, icode).
+        atom_keys (list): A list of tuples, each representing an atom with (chain, resseq, icode, name).
+        clash_list (list): A list of tuples, each representing a pair of atom indices that are in clash.
+
+    Output:
+        int: The number of clashes involving atoms from the specified residue.
     """
     count = 0
     # if either atom in a clash pair belongs to this residue, += 1
@@ -633,6 +649,19 @@ def correct_structure_stage(structure: dict, candidates: list, options: dict[str
             else, if options['correct_sidechains'] is False, the function will return the original structure without any modifications.
         stage_status is a reciept of the action taken, this is set to 'disabled' if the user is skipping this step and a copy of the structure is returned, this is set to 'corrected' if the sidechains were corrected..
 
+    Inputs:
+        structure (dict): A dictionary representing the molecular structure. It should contain:
+            - 'atom_keys': A list of tuples, each representing an atom with (chain, resseq, icode, name).
+            - 'residue_names': A list of residue names corresponding to the atoms.
+            - 'coords': A numpy array of shape (n, 3) containing the 3D coordinates of the atoms.
+        candidates (list): A list of candidate sidechain conformations to consider for correction.
+        options (dict): A dictionary of options, must include the key 'correct_sidechains' with a boolean value.
+
+    Outputs:
+        dict: A dictionary representing the corrected structure, with additional keys:
+            - 'stage_status': A string indicating the action taken ('disabled' or 'corrected').
+            - 'diagnostics': A list of diagnostic messages or information.
+            - 'remaining_clashes': An integer count of remaining clashes after correction.
     """
     CLASH_CUTOFF = 2.0  # example cutoff distance for clashes, C code used 1.6
     MAX_ITERATIONS = 3  # number of iterations for sidechain correction from C code, = 100 is for backbone not sidechain checks

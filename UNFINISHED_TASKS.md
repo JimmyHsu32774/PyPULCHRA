@@ -5,7 +5,7 @@ Author means the planned task owner recorded in the notebooks, with WORK_DIVISIO
 | Task | Function | File | Status | Author |
 |---|---|---|---|---|
 | J1 | `angular_error_deg` | `pypulchra/function.py` | ❌ Only `pass` | Tiffany |
-| C2 | `pair_overlap_energy` | `pypulchra/clashes.py` | ❌ Only `pass` | Caroline |
+| C2 | `pair_overlap_energy` | `pypulchra/clashes.py` | completed | Caroline |
 | C3 | `icm_sweep` | `pypulchra/clashes.py` | ❌ Only `pass` | Caroline |
 | C4 | `compare_stage_metrics` | `pypulchra/evaluate.py` | completed | Caroline |
 | T2 | `summarize_recovery` | `pypulchra/evaluate.py` | ❌ Only `pass` | Tiffany |

@@ -64,7 +64,16 @@ def find_close_pairs(coords: list[list[float]], cutoff: float, excluded_pairs: s
 
 # Author: Caroline Rhoads
 def build_excluded_pairs(structure: dict) -> set:
-    """Build the set of atom pairs to exclude from clash detection."""
+    """Build the set of atom pairs to exclude from clash detection.
+    
+    Input: 
+        structure (dict): A dictionary representing the molecular structure. It should contain:
+            - 'atom_keys': A list of tuples, each representing an atom with (chain, resseq, icode, name).
+            - 'residue_names': A list of residue names corresponding to the atoms.
+
+    Output:
+        set: A set of atom index pairs (tuples) to be excluded from clash detection.
+    """
 
     excluded_pairs = set()
 
@@ -108,8 +117,63 @@ def build_excluded_pairs(structure: dict) -> set:
 
 
 # Task: C2
+# Author: Caroline Rhoads
 def pair_overlap_energy(coords_a, coords_b, cutoff):
-    pass
+    """
+    Calculate the pair overlap "energy" between two sets of atomic coordinates.
+
+    Inputs:
+        coords_a (list of list of float): Coordinates of the first set of atoms.
+        coords_b (list of list of float): Coordinates of the second set of atoms.
+            note: NumPy array is also acceptable input for the coords_a and coords_b parameters.
+        cutoff (float): Distance cutoff for considering overlaps.
+
+    Returns:
+        float: The total overlap "energy".
+    """
+
+    # check inputs, similar/same as in find_close_pairs():
+    try:
+        cutoff = float(cutoff)
+    except (ValueError, TypeError) as error:
+        raise ValueError("cutoff passed into pair_overlap_energy() couldn't be converted into float type") from error
+    if not math.isfinite(cutoff) or cutoff <= 0:
+        raise ValueError("cutoff passed into pair_overlap_energy() is not a finite positive number")
+
+    for atom in list(coords_a) + list(coords_b):
+        # Each atom must have exactly 3 values. len() fails on a plain number, so catch that:
+        try:
+            n_val = len(atom)
+        except TypeError as error:
+            raise ValueError("each atom in coords_a and coords_b must be a list of 3 numbers (error from pair_overlap_energy())") from error
+        if n_val != 3:
+            raise ValueError("each atom in coords_a and coords_b must have exactly 3 coordinate values (error from pair_overlap_energy())")
+
+        # Check each of the 3 values one at a time:
+        for value in atom:
+            # step 1: it must convert to a float (this is the only line that can fail here)
+            try:
+                value = float(value)
+            except (TypeError, ValueError) as error:
+                raise ValueError("each coordinate in coords_a and coords_b must be a number (error from pair_overlap_energy())") from error
+            # step 2: now that it IS a float, check that it isn't nan or inf
+            if not math.isfinite(value):
+                raise ValueError("each coordinate in coords_a and coords_b must be finite (error from pair_overlap_energy())")
+        
+    # Begin function:
+    overlap_energy = 0.0
+
+    # Check all pairs of atoms between coords_a and coords_b:
+    for atom_a in range(len(coords_a)):
+        for atom_b in range(len(coords_b)):
+            distance = ((coords_a[atom_a][0] - coords_b[atom_b][0])**2 + 
+                        (coords_a[atom_a][1] - coords_b[atom_b][1])**2 + 
+                        (coords_a[atom_a][2] - coords_b[atom_b][2])**2)**0.5
+
+            if distance < cutoff:
+                overlap_energy += (cutoff - distance) ** 2
+
+    return float(overlap_energy)
 
 
 # Task: C3
