@@ -54,7 +54,7 @@ results/
     └── candidate_residues.csv
 ```
 
-The full dataset is **not bundled**; `data/data_link.txt` contains its download link. To reproduce the slides' numerical totals, use the same 300 Test proteins sampled with seed 1234 and their native structures. This repository does not contain the original 300-file selection list. Other inputs produce their own measured results; no published percentages are hard-coded.
+The full dataset is **not bundled**; `data/data_link.txt` contains its download link. To reproduce the slides' numerical totals, use the same 300 Test proteins sampled with seed 1234 and their native structures.
 
 ### Included Cα-only demo
 
