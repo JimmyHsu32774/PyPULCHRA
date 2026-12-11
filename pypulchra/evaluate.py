@@ -1,7 +1,7 @@
 """Candidate selection and structure evaluation helpers."""
 
 import math
-from numbers import Integral
+from numbers import Integral, Real
 
 import numpy as np
 
@@ -80,9 +80,8 @@ def compare_stage_metrics(before, after, atol=1e-10):
     """
 
     # atol means "absolute tolerance": changes smaller than atol are treated as no change, check validity:
-    # NOTE: I will need to fix this next line if numpy floats are passed in for atol, that will not pass the type check below
-    if (type(atol) != int and type(atol) != float) or not math.isfinite(atol) or atol < 0:
-        raise ValueError("atol must be a finite number >= 0 to run compare_stage_metrics(), numpy types do not pass this ValueError")
+    if not isinstance(atol, Real) or not math.isfinite(atol) or atol < 0:
+        raise ValueError("atol must be a finite number >= 0 to run compare_stage_metrics()")
 
     # before and after are both dicts with keys rmsd and contacts, check validity of input:
     if not isinstance(before, dict):
@@ -99,14 +98,14 @@ def compare_stage_metrics(before, after, atol=1e-10):
     b4_contacts = before['contacts']
     af_rmsd = after['rmsd']
     af_contacts = after['contacts']
-    if (type(b4_rmsd) != int and type(b4_rmsd) != float) or not math.isfinite(b4_rmsd) or b4_rmsd < 0:
-        raise ValueError("before['rmsd'] must be a finite number >= 0 to run compare_stage_metrics(), numpy types do not pass this ValueError")
-    if type(b4_contacts) != int or b4_contacts < 0:
-        raise ValueError("before['contacts'] must be an int >= 0 to run compare_stage_metrics(), numpy types do not pass this ValueError")
-    if (type(af_rmsd) != int and type(af_rmsd) != float) or not math.isfinite(af_rmsd) or af_rmsd < 0:
-        raise ValueError("after['rmsd'] must be a finite number >= 0 to run compare_stage_metrics(), numpy types do not pass this ValueError")
-    if type(af_contacts) != int or af_contacts < 0:
-        raise ValueError("after['contacts'] must be an int >= 0 to run compare_stage_metrics(), numpy types do not pass this ValueError")
+    if not isinstance(b4_rmsd, Real) or not math.isfinite(b4_rmsd) or b4_rmsd < 0:
+        raise ValueError("before['rmsd'] must be a finite number >= 0 to run compare_stage_metrics()")
+    if not isinstance(b4_contacts, Integral) or b4_contacts < 0:
+        raise ValueError("before['contacts'] must be an int >= 0 to run compare_stage_metrics()")
+    if not isinstance(af_rmsd, Real) or not math.isfinite(af_rmsd) or af_rmsd < 0:
+        raise ValueError("after['rmsd'] must be a finite number >= 0 to run compare_stage_metrics()")
+    if not isinstance(af_contacts, Integral) or af_contacts < 0:
+        raise ValueError("after['contacts'] must be an int >= 0 to run compare_stage_metrics()")
 
     rmsd_delta = af_rmsd - b4_rmsd
     contacts_delta = af_contacts - b4_contacts
@@ -127,17 +126,50 @@ def compare_stage_metrics(before, after, atol=1e-10):
 
 # Task: T2
 def summarize_recovery(labels):
-    pass
+    """Count the three candidate diagnoses; fractions use eligible residues only."""
+    labels = list(labels)
+    names = ('selected_correct', 'recoverable_selection_error', 'uncovered')
+    if any(label not in names for label in labels):
+        raise ValueError('unknown recovery label')
+    counts = {name: labels.count(name) for name in names}
+    n = len(labels)
+    return dict(eligible=n, counts=counts,
+                fractions={key: count / n if n else None for key, count in counts.items()},
+                coverage=1 - counts['uncovered'] / n if n else None)
 
 
 # Task: T3
 def paired_metric_summary(before, after, atol=1e-10):
-    pass
+    """Paired finite measurements; smaller values are better."""
+    before, after = np.asarray(before, float), np.asarray(after, float)
+    if (before.ndim != 1 or before.shape != after.shape or not np.isfinite(before).all()
+            or not np.isfinite(after).all() or not np.isfinite(atol) or atol < 0):
+        raise ValueError('need matching finite 1D arrays and nonnegative tolerance')
+    delta = after - before
+    return dict(n=len(delta), mean_delta=float(delta.mean()) if len(delta) else None,
+                improved=int((delta < -atol).sum()), worsened=int((delta > atol).sum()),
+                tied=int((np.abs(delta) <= atol).sum()))
 
 
 # Task: T5
 def evaluate_chi1(reference_atoms, predicted_atoms, definitions, angle_fn, error_fn, tolerance=40.0):
-    pass
+    """Score residue-key -> four atom keys using atom-key -> coordinate mappings."""
+    if not np.isfinite(tolerance) or tolerance < 0:
+        raise ValueError('tolerance must be finite and nonnegative')
+    rows = []
+    for residue, keys in definitions.items():
+        row = dict(residue_key=residue, status='missing_atoms')
+        if all(key in reference_atoms and key in predicted_atoms for key in keys):
+            try:
+                native = angle_fn(*(reference_atoms[key] for key in keys))
+                predicted = angle_fn(*(predicted_atoms[key] for key in keys))
+                error = error_fn(native, predicted)
+                row.update(status='eligible', native_chi1=native, predicted_chi1=predicted,
+                           error=error, correct=error <= tolerance)
+            except ValueError:
+                row['status'] = 'degenerate_geometry'
+        rows.append(row)
+    return rows
 
 
 # AI-assisted evaluation infrastructure from the notebook reference module.

@@ -57,7 +57,7 @@ def find_close_pairs(coords: list[list[float]], cutoff: float, excluded_pairs: s
         pair for pair in clash_arr
         if (pair[0], pair[1]) not in excluded_pairs
         and (pair[1], pair[0]) not in excluded_pairs
-    ]).reshape(-1, 2)
+    ], dtype=int).reshape(-1, 2)
 
     return clash_arr
 
@@ -84,6 +84,8 @@ def build_excluded_pairs(structure: dict) -> set:
         residue_ind.setdefault((chain, resseq, icode), []).append((atom_id, name))
 
     resnames = structure['residue_names']
+    segment_of = {tuple(structure['atom_keys'][i][:3]): n
+                  for n, segment in enumerate(structure.get('segments', [])) for i in segment}
 
     # add combinations of the atom pairs in each residue to the excluded list:
     for atoms in residue_ind.values():
@@ -102,10 +104,13 @@ def build_excluded_pairs(structure: dict) -> set:
 
     # add combinations of the backbone atoms in neighboring residues to the excluded list:
     for res1, res2 in zip(list(residue_ind), list(residue_ind)[1:]):
-        if res1[0] != res2[0]:  #checks chain number
+        if res1[0] != res2[0]:
             continue
         if res2[1] < res1[1]:
             raise ValueError("residues are not in increasing order within a chain")
+        if res2[1] - res1[1] not in (0, 1) or (
+                segment_of and segment_of[res1] != segment_of[res2]):
+            continue
         backbone1 = {name: atom_id for atom_id, name in residue_ind[res1] if name in BACKBONE_NAMES}
         backbone2 = {name: atom_id for atom_id, name in residue_ind[res2] if name in BACKBONE_NAMES}
         if 'C' in backbone1 and 'N' in backbone2:
@@ -178,4 +183,36 @@ def pair_overlap_energy(coords_a, coords_b, cutoff):
 
 # Task: C3
 def icm_sweep(states, unary_costs, pairwise_costs):
-    pass
+    """One sequential ICM sweep over discrete sites. written by codex.
+
+    states[i] is a candidate index; unary_costs[i] is its cost vector.
+    pairwise_costs[(i, j)][a, b] is the cost of assigning a and b to i and j.
+    """
+    chosen = list(states)
+    if len(chosen) != len(unary_costs):
+        raise ValueError('one state and unary vector per site required')
+    costs = [np.asarray(cost, float) for cost in unary_costs]
+    for i, cost in enumerate(costs):
+        if cost.ndim != 1 or not len(cost) or not np.isfinite(cost).all():
+            raise ValueError('unary costs must be nonempty finite vectors')
+        if not isinstance(chosen[i], (int, np.integer)) or not 0 <= chosen[i] < len(cost):
+            raise ValueError('state outside candidate range')
+    for (i, j), matrix in pairwise_costs.items():
+        matrix = np.asarray(matrix, float)
+        if i == j or not (0 <= i < len(costs) and 0 <= j < len(costs)):
+            raise ValueError('invalid pairwise edge')
+        if matrix.shape != (len(costs[i]), len(costs[j])) or not np.isfinite(matrix).all():
+            raise ValueError('pairwise matrix shape or values invalid')
+    for i, unary in enumerate(costs):
+        total = unary.copy()
+        for (a, b), matrix in pairwise_costs.items():
+            matrix = np.asarray(matrix, float)
+            if i == a:
+                total += matrix[:, chosen[b]]
+            elif i == b:
+                total += matrix[chosen[a], :]
+        # Keep the current state on ties, so a sweep never increases energy.
+        best = int(np.argmin(total))
+        if total[best] < total[chosen[i]]:
+            chosen[i] = best
+    return chosen

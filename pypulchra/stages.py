@@ -3,30 +3,22 @@ import numpy as np
 
 from .library import parse_backbone_library, parse_rotomer_libraries
 from .optimize import optimize_ca_stage
-from .reconstruct import rebuild_backbone, retrieve_rotamers, select_original_candidate
+from .reconstruct import (rebuild_backbone, retrieve_rotamers, select_original_candidate,
+                          _extend_ca_trace, _trace_bins, place_candidate,
+                          correct_structure_stage, assemble_candidate_record, run_reconstruction)
 
 
-# Author: Jimmy
+# written by codex: restore the shared stage factory.
 def make_stages(backbone_library, candidates, select, correct,
                 optimize=optimize_ca_stage, rebuild=rebuild_backbone):
+    """Connect CA optimization and backbone reconstruction to side-chain stages."""
     def run_backbone(ca_record, options):
-        backbone_options = {}
-        for key in ('include_ca', 'library_version', 'source_commit'):
-            if key in options:
-                backbone_options[key] = options[key]
-        return rebuild(ca_record, backbone_library, backbone_options)
+        allowed = ('include_ca', 'library_version', 'source_commit')
+        return rebuild(ca_record, backbone_library,
+                       {key: options[key] for key in allowed if key in options})
 
-
-# Author: Jimmy
-def make_stages(backbone_library, rotomer_libraries, candidates, select, correct):
-    """Connect C6 and Y7 to the supplied side-chain stages."""
-    return {
-        'optimize_ca': optimize,
-        'backbone': run_backbone,
-        'candidates': candidates,
-        'select': select,
-        'correct': correct,
-    }
+    return dict(optimize_ca=optimize, backbone=run_backbone,
+                candidates=candidates, select=select, correct=correct)
 
 
 # Author: Jimmy

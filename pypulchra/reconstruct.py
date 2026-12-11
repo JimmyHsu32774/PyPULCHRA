@@ -460,8 +460,12 @@ def capture_candidate_trace(engine, ca_record, options, scope):
     def save_event(e):
         events.append(e)
 
+    previous_sink = engine.trace_sink
     engine.register_trace_sink(save_event)
-    engine.run(ca_record, options, scope)
+    try:
+        engine.run(ca_record, options, scope)
+    finally:
+        engine.register_trace_sink(previous_sink)
 
     records = []
     for event in events:
