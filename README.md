@@ -65,10 +65,6 @@ python run.py reconstruct --input data/demo/Input --output results/python_output
 python run_C.py data/demo/Input results/C_output --pulchra reference/pulchra/pulchra --both-modes
 ```
 
-The full slides analysis requires the matching original full-atom structures. Cα-only inputs and rebuilt Python/C outputs cannot establish experimental χ1 accuracy, side-chain RMSD or candidate coverage.
-
-Use separate `--output`, C results and analysis `--results` paths when keeping several datasets. Reusing an output folder replaces same-named results; the analysis uses only files in the specified input folder.
-
 ## Other uses and tests
 
 Single-file backbone reconstruction remains available:
