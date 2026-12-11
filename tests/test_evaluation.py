@@ -207,3 +207,56 @@ def test_stage_and_pool_evaluation():
     duplicate['atom_keys'][-1] = duplicate['atom_keys'][0]
     expect_value_error(lambda: _compare_structures(native,duplicate,align=False))
     print('I3 evaluation checks PASS: shared fit, direct parity, chain mapping, order, exclusions and candidate identity')
+
+
+
+
+
+
+
+
+
+
+# Test written by Claude.
+def test_c4_example_and_labels():
+    from pypulchra.evaluate import compare_stage_metrics
+    result = compare_stage_metrics({'rmsd': 0.5, 'contacts': 3}, {'rmsd': 0.2, 'contacts': 1})
+    assert result['rmsd_delta'] == pytest.approx(-0.3) and result['contacts_delta'] == -2
+    assert result['accuracy_change'] == 'improved'
+    assert compare_stage_metrics({'rmsd': 0.2, 'contacts': 0}, {'rmsd': 0.5, 'contacts': 0})['accuracy_change'] == 'worsened'
+    assert compare_stage_metrics({'rmsd': 0.2, 'contacts': 0}, {'rmsd': 0.2 + 1e-12, 'contacts': 0})['accuracy_change'] == 'tied'
+    assert compare_stage_metrics({'rmsd': 1, 'contacts': 0}, {'rmsd': 1.5, 'contacts': 0}, atol=0.5)['accuracy_change'] == 'tied'
+    assert compare_stage_metrics({'rmsd': 1, 'contacts': 0}, {'rmsd': 1.75, 'contacts': 0}, atol=0.5)['accuracy_change'] == 'worsened'
+    assert compare_stage_metrics({'rmsd': 0, 'contacts': 0}, {'rmsd': 1e-15, 'contacts': 0}, atol=0)['accuracy_change'] == 'worsened'
+
+
+# Test written by Claude.
+def test_c4_contacts_do_not_change_label_and_inputs_kept():
+    from pypulchra.evaluate import compare_stage_metrics
+    before, after = {'rmsd': 0.1, 'contacts': 5}, {'rmsd': 0.4, 'contacts': 0}
+    assert compare_stage_metrics(before, after) == {'rmsd_delta': pytest.approx(0.3), 'contacts_delta': -5,
+                                                    'accuracy_change': 'worsened'}
+    assert compare_stage_metrics(after, before)['accuracy_change'] == 'improved'
+    assert before == {'rmsd': 0.1, 'contacts': 5} and after == {'rmsd': 0.4, 'contacts': 0}
+
+
+# Test written by Claude.
+@pytest.mark.parametrize('bad', [None, [0.1, 1], {'rmsd': 0.1}, {'contacts': 1}, {'rmsd': -0.1, 'contacts': 1},
+                                 {'rmsd': np.nan, 'contacts': 1}, {'rmsd': np.inf, 'contacts': 1},
+                                 {'rmsd': '0.1', 'contacts': 1}, {'rmsd': 0.1, 'contacts': -1},
+                                 {'rmsd': 0.1, 'contacts': 1.5}, {'rmsd': 0.1, 'contacts': '1'}])
+def test_c4_invalid_metrics(bad):
+    from pypulchra.evaluate import compare_stage_metrics
+    good = {'rmsd': 0.1, 'contacts': 1}
+    with pytest.raises(ValueError):
+        compare_stage_metrics(bad, good)
+    with pytest.raises(ValueError):
+        compare_stage_metrics(good, bad)
+
+
+# Test written by Claude.
+@pytest.mark.parametrize('atol', [-1e-10, np.nan, np.inf, '0.1'])
+def test_c4_invalid_atol(atol):
+    from pypulchra.evaluate import compare_stage_metrics
+    with pytest.raises(ValueError):
+        compare_stage_metrics({'rmsd': 0.1, 'contacts': 1}, {'rmsd': 0.1, 'contacts': 1}, atol=atol)
