@@ -11,19 +11,6 @@ conda create -n pypulchra python=3.12 numpy scipy matplotlib pytest
 conda activate pypulchra
 ```
 
-Build the original C program once, using the version compared in the [five-minute slides](https://02601-slides.pages.dev/talks/pypulchra-5min/):
-
-```bash
-git clone https://github.com/euplotes/pulchra.git reference/pulchra
-cd reference/pulchra
-git checkout 23a3e4afc01ab48fe81e5d4a8d5902352d8f0977
-python -c "from pathlib import Path; p=Path('pulchra.c'); p.write_text(p.read_text().replace('int _PRESERVE = 1;', 'int _PRESERVE = 0;'))"
-cc -O3 -o pulchra pulchra.c pulchra_data.c -lm
-cd ../..
-```
-
-`_PRESERVE = 0` lets the executable optimize Cα when requested; `-c` still disables optimization for the other mode. The C runner detects an optimization run that instead preserves input coordinates and stops with an error. On macOS, if the linker rejects the newest SDK, select an installed compatible SDK with `cc -isysroot /path/to/MacOSX.sdk ...`.
-
 ## Three commands
 
 Place the processed Cα PDBs in `data/Input/`. Python and C rebuild these same inputs independently. For the slides’ native-accuracy and candidate-coverage metrics, pass the directory containing the corresponding original experimental full-atom PDBs to `analysis.py --native`. No native structure is bundled. Each reference file must have **the same filename, residue numbering, insertion codes and chain ID** as its Cα input. Use one protein chain per input file, as in the slides. The analysis maps C's blank single-chain ID back to the input chain.
