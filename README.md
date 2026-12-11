@@ -1,4 +1,12 @@
-# PyPULCHRA
+# Auditing PULCHRA
+
+### Research Question and Problem Context
+
+PULCHRA is an algorithm that uses backbone and side chain rotamer statistical libraries to reconstruct the full-atom protein from a reduced protein representation. The libraries were created based on 1351 high quality crystallographic protein structures with resolution better than 2.0 A, clustered at a level of 35% sequence identity. (Add info about inaccurarcy of PULCHRA separate from our results)
+
+For our project we reimplemented PULCHRA in Python to be able to output intermediate results and better understand the algorithm. The intermediate results are used to determine which rotamers are incorrect and why PULCHRA chooses the wrong conformation for a rotamer.
+
+### Running PyPulchra
 
 Rebuild a protein backbone from C-alpha coordinates. Run these commands from the `PyPULCHRA_eval-main` directory.
 
