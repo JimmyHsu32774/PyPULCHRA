@@ -8,7 +8,7 @@ from .reconstruct import (rebuild_backbone, retrieve_rotamers, select_original_c
                           correct_structure_stage, assemble_candidate_record, run_reconstruction)
 
 
-# written by codex: restore the shared stage factory.
+# written by codex.
 def make_stages(backbone_library, candidates, select, correct,
                 optimize=optimize_ca_stage, rebuild=rebuild_backbone):
     """Connect CA optimization and backbone reconstruction to side-chain stages."""
