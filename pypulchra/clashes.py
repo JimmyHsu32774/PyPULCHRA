@@ -182,6 +182,7 @@ def pair_overlap_energy(coords_a, coords_b, cutoff):
 
 
 # Task: C3
+# Written by Codex
 def icm_sweep(states, unary_costs, pairwise_costs):
     """One sequential ICM sweep over discrete sites. written by codex.
 
