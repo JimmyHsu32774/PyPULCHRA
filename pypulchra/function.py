@@ -235,4 +235,16 @@ def write_backbone_pdb(path, backbone):
 
 # Task: J1
 def angular_error_deg(a, b, period=360.0):
-    pass
+    """Smallest circular distance in degrees. written by codex."""
+    if not np.isfinite([a, b, period]).all() or period <= 0:
+        raise ValueError('angles must be finite and period positive')
+    return float(abs((a - b + period / 2) % period - period / 2))
+
+
+def pdb_paths(path):
+    """Return PDB inputs, rejecting missing or empty folders. written by codex."""
+    path = Path(path)
+    files = sorted(p for p in path.iterdir() if p.is_file() and p.suffix.lower() == '.pdb') if path.is_dir() else [path]
+    if not files or any(not p.is_file() or p.suffix.lower() != '.pdb' for p in files):
+        raise ValueError(f'No PDB input files: {path}')
+    return files

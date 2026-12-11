@@ -1,98 +1,125 @@
 # Auditing PULCHRA
 
-### Research Question and Problem Context
+PyPULCHRA reconstructs protein backbone and side-chain heavy atoms from Cα coordinates using PULCHRA's statistical fragment and rotamer libraries. The Python stages expose intermediate candidate pools so we can distinguish a selection error from a missing acceptable candidate.
 
-PULCHRA is an algorithm that uses backbone and side chain rotamer statistical libraries to reconstruct the full-atom protein from a reduced protein representation. The libraries were created based on 1351 high quality crystallographic protein structures with resolution better than 2.0 A, clustered at a level of 35% sequence identity. (Add info about inaccurarcy of PULCHRA separate from our results)
+## Setup
 
-For our project we reimplemented PULCHRA in Python to be able to output intermediate results and better understand the algorithm. The intermediate results are used to determine which rotamers are incorrect and why PULCHRA chooses the wrong conformation for a rotamer.
-
-### Running PyPulchra
-
-Rebuild a protein backbone from C-alpha coordinates. Run these commands from the `PyPULCHRA_eval-main` directory.
-
-Create the environment once. On your next run, just activate it.
+Run commands from this project directory. Create the environment once:
 
 ```bash
-conda create -n pypulchra python=3.12 numpy scipy pytest
+conda create -n pypulchra python=3.12 numpy scipy matplotlib pytest
 conda activate pypulchra
 ```
 
-### Build PULCHRA for the C runner
-
-The Python reconstruction can run on its own. To run the C comparison, compile PULCHRA once for your platform. With a Unix-style C compiler, run these commands from a separate directory.
+Build the original C program once, using the version compared in the [five-minute slides](https://02601-slides.pages.dev/talks/pypulchra-5min/):
 
 ```bash
-git clone https://github.com/euplotes/pulchra.git
-cd pulchra
+git clone https://github.com/euplotes/pulchra.git reference/pulchra
+cd reference/pulchra
+git checkout 23a3e4afc01ab48fe81e5d4a8d5902352d8f0977
+python -c "from pathlib import Path; p=Path('pulchra.c'); p.write_text(p.read_text().replace('int _PRESERVE = 1;', 'int _PRESERVE = 0;'))"
 cc -O3 -o pulchra pulchra.c pulchra_data.c -lm
+cd ../..
 ```
 
-Put the directory containing `pulchra` (`pulchra.exe` on Windows) on your `PATH`, or pass the executable's path to the runner from the PyPULCHRA project directory.
+`_PRESERVE = 0` lets the executable optimize Cα when requested; `-c` still disables optimization for the other mode. The C runner detects an optimization run that instead preserves input coordinates and stops with an error. On macOS, if the linker rejects the newest SDK, select an installed compatible SDK with `cc -isysroot /path/to/MacOSX.sdk ...`.
+
+## Three commands
+
+Place Cα PDBs in `data/Input/` and the corresponding experimental full-atom PDBs in `data/Native/`. Each native file must have **the same filename, residue numbering, insertion codes and chain ID** as its Cα input. Use one protein chain per input file, as in the slides. The analysis maps C's blank single-chain ID back to the input chain.
+
+1. Reconstruct every input with Python:
 
 ```bash
-python run_C.py data/demo/Input data/demo/output/C --pulchra "/path/to/pulchra"
+python run.py reconstruct --input data/Input --output results/python_output --sidechains --both-modes
 ```
 
-**To enable Cα optimization**, check the default in `pulchra.c` before compiling. In upstream revision `23a3e4a`, change `int _PRESERVE = 1;` to `int _PRESERVE = 0;` and run the same compiler command. This enables both modes in one executable. The runner passes `-c` to keep the input Cα positions and omits it for `--optimize-ca`. If the executable reports that it preserves input coordinates during an optimization run, the runner stops before writing that result. [Upstream optimizer condition](https://github.com/euplotes/pulchra/blob/23a3e4afc01ab48fe81e5d4a8d5902352d8f0977/pulchra.c#L3636)
-
-### Run the 1UBQ demo
-
-These commands keep the input C-alpha coordinates.
+2. Reconstruct the same inputs independently with C:
 
 ```bash
-python run.py reconstruct --input data/demo/Input/y7_1ubq_ca.pdb --output data/demo/output/1ubq_backbone.pdb
-python run_C.py data/demo/Input data/demo/output/C
+python run_C.py data/Input results/C_output --pulchra reference/pulchra/pulchra --both-modes
 ```
 
-With an optimization-enabled C build, add `--optimize-ca` to both commands to optimize the same trace before reconstruction.
+3. Analyze both outputs against the experimental structures:
 
 ```bash
-python run.py reconstruct --input data/demo/Input/y7_1ubq_ca.pdb --output data/demo/output/1ubq_backbone_optimized.pdb --optimize-ca
-python run_C.py data/demo/Input data/demo/output/C_optimized --optimize-ca
+python analysis.py --input data/Input --native data/Native --results results
 ```
 
-Compare the CA atoms in `1ubq_backbone_optimized.pdb` and `C_optimized/y7_1ubq_ca.pdb` under `data/demo/output/`. The C runner keeps the input filename and also rebuilds side chains. For 1UBQ, its blank chain field corresponds to chain A.
+The first two commands preserve input filenames. `--both-modes` writes the kept-Cα reconstruction directly in each output folder and the optimized reconstruction in its `optimized/` subfolder. Each runner writes `run.json` with input hashes, settings and measured runtime. The analysis checks these records so missing results, changed inputs or incompatible settings fail explicitly.
 
-### Rebuild side chains
+```text
+results/
+├── python_output/
+│   ├── <input>.pdb
+│   ├── optimized/<input>.pdb
+│   └── run.json
+├── C_output/
+│   ├── <input>.pdb
+│   ├── optimized/<input>.pdb
+│   └── run.json
+└── analysis/
+    ├── REPORT.md
+    ├── analysis.png
+    ├── summary.json
+    ├── proteins.csv
+    ├── python_vs_c.csv
+    └── candidate_residues.csv
+```
 
-Add `--sidechains` to rebuild all heavy atoms. The default still writes only the backbone.
+The full dataset is **not bundled**; `data/data_link.txt` contains its download link. To reproduce the slides' numerical totals, use the same 300 Test proteins sampled with seed 1234 and their native structures. This repository does not contain the original 300-file selection list. Other inputs produce their own measured results; no published percentages are hard-coded.
+
+### Included 1UBQ demo
+
+These are the same three commands with the bundled demo inputs. `data/demo/Native/y7_1ubq_ca.pdb` is the original [RCSB 1UBQ structure](https://files.rcsb.org/download/1UBQ.pdb), retained under the input's filename for matching.
 
 ```bash
-python run.py reconstruct --input data/demo/Input/y7_1ubq_ca.pdb --output results/1ubq_full.pdb --sidechains
+python run.py reconstruct --input data/demo/Input --output results/python_output --sidechains --both-modes
+python run_C.py data/demo/Input results/C_output --pulchra reference/pulchra/pulchra --both-modes
+python analysis.py --input data/demo/Input --native data/demo/Native --results results
 ```
 
-Add `--optimize-ca` for CA optimization. Add `--correct-sidechains` to run the team's C7 correction. Correction is off by default; C7 has not been shown to match the original C correction.
+Use separate `--output`, C results and analysis `--results` paths when keeping several datasets. Reusing an output folder replaces same-named results; the analysis uses only files in the specified input folder.
 
-To inspect which candidates were available and selected, use J7. This runs the reconstruction once and returns the pre-correction candidate records.
+## Analysis definitions
+
+`analysis.py` is marked `written by codex` and implements the slides' analysis:
+
+- **Python/C agreement:** compare matching heavy atoms directly, without alignment, for both kept and optimized Cα. Report mean/median per-protein RMSD, atom-set differences, identical Cα and large atom differences. C uses `-h -o -z` to disable hydrogen output, excluded-volume correction and chirality correction; Python correction is off for this comparison.
+- **Native accuracy:** optimize Cα, then compare Python before and after the team's C7 side-chain correction. Fit N/CA/C/O to the experimental backbone once and apply that transform to the side chains. Report backbone/side-chain RMSD, χ1 accuracy and clashes. The team's correction is distinct from C PULCHRA's correction.
+- **Candidate diagnosis:** score every placed conformer of the **nearest bin**, before correction, using the same backbone transform. Classify each eligible residue as `selected_correct`, `recoverable_selection_error` (present, not selected) or `uncovered`. Thresholds are side-chain RMSD ≤ 1 Å and circular χ1 error ≤ 40°. χ1 uses N–CA–CB–CG (OG/SG/OG1/CG1 where appropriate); GLY/ALA have no χ1, and GLY has no heavy side chain. Missing atoms or degenerate geometry are excluded with explicit status counts.
+- **Selection versus coverage:** compare selected χ1 with the best candidate, the first candidate in the native χ1 well (falling back to the original selection), and the best fixed −60°/+60°/180° guess per residue type. Summarize diagnoses by residue type, pool size and number of χ angles; PRO is excluded from the χ-angle-count chart. Repeat the RMSD diagnosis at 0.5, 1.0, 1.5 and 2.0 Å.
+- **Runtime:** summarize the same input set in both modes. Python timing excludes interpreter startup, library loading and PDB I/O; C timing includes process startup. Machine speed, cache state and sample size affect results.
+
+RMSDs are means over proteins; χ1 accuracy and diagnosis fractions pool eligible residues. Matching uses exact heavy-atom names without symmetry swaps. Clashes use distance < 1.6 Å, exclude backbone–backbone pairs and the bonded/intra-side-chain exclusions defined in `pypulchra/clashes.py`. “Uncovered” refers to the retrieved, placed pool; backbone placement can contribute.
+
+Candidate coordinates cannot be recovered from finished PDBs. The third command therefore reruns Python once per input to expose optimized pre-correction candidates and perform C7 correction, then verifies the reconstructed selection against the saved optimized output. It does not rerun C. For large inputs this adds computation time.
+
+## Other uses and tests
+
+Single-file backbone reconstruction remains available:
+
+```bash
+python run.py reconstruct --input data/demo/Input/y7_1ubq_ca.pdb --output results/1ubq_backbone.pdb
+```
+
+Add `--sidechains` for all heavy atoms, `--optimize-ca` for Cα optimization, and `--correct-sidechains` (with `--sidechains`) for the team's correction. Without `--both-modes`, each runner performs only the requested mode.
 
 ```python
 from pypulchra.function import read_ca_record
 from pypulchra.reconstruct import capture_candidate_trace
 from pypulchra.stages import ReconstructionEngine
 
-ca = read_ca_record("data/demo/Input/y7_1ubq_ca.pdb")
-engine = ReconstructionEngine()
-records = capture_candidate_trace(engine, ca, {"correct_sidechains": False}, "nearest_bin")
-print(records[0]["residue_key"], records[0]["selected_id"])
+records = capture_candidate_trace(ReconstructionEngine(),
+    read_ca_record('data/demo/Input/y7_1ubq_ca.pdb'),
+    {'correct_sidechains': False}, 'nearest_bin')
+print(records[0]['residue_key'], records[0]['selected_id'])
 ```
 
-### Use another PDB
+Run the tests from this directory:
 
 ```bash
-python run.py reconstruct --input data/Input/108L_A.pdb --output results/108L_A.pdb
+python -m pytest -q tests
 ```
 
-### Run a whole folder
-
-To compare optimized results for a whole folder, use the same input directory for both runs. Each output keeps its input filename.
-
-```bash
-for pdb in data/Input/*.pdb; do
-  python run.py reconstruct --input "$pdb" --output "results/Python_optimized/$(basename "$pdb")" --optimize-ca
-done
-python run_C.py data/Input results/C_optimized --optimize-ca
-```
-
-For a run with optimization off, omit `--optimize-ca` from both commands and use `results/Python/` and `results/C/` as the output directories.
-
-Run the tests with `python -m pytest -q tests`.
+C integration tests run when `pulchra` is on `PATH`. Passing these tests and the included demo does not establish correctness on every possible PDB or exact equivalence of Python/C optimization for the full dataset.
