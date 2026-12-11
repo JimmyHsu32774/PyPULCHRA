@@ -1,0 +1,16 @@
+{
+ "split": "Test (random sample of 300 of its 1,500 proteins, seed 1234; names in sample.txt)",
+ "dataset": "pulchra_data.zip: data/Input (CA-only) and data/Test (native full-atom), single-chain proteins",
+ "code": "main e9f320a, with pypulchra/stages.py restored from 26bd1d9 (main's copy raises NameError)",
+ "settings": {
+  "optimize_ca": true,
+  "scope": "nearest_bin",
+  "selection": "first conformer of the nearest bin",
+  "correct_sidechains": true,
+  "clash_cutoff_angstrom": 2.0,
+  "chi1_threshold_deg": 40.0,
+  "sidechain_rmsd_threshold_angstrom": 1.0
+ },
+ "c_program": "PULCHRA commit 23a3e4a built with MSVC 2022 and _PRESERVE = 0; flags -o -z (corrections off), plus -c for the CA-kept comparison",
+ "date": "2026-11-30"
+}

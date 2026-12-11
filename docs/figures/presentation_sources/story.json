@@ -1,0 +1,191 @@
+{
+ "source": "PyPULCHRA_eval-main/results/test_300_20261130",
+ "same": {
+  "proteins": 300,
+  "kept": {
+   "atoms": 516038,
+   "unmatched_atoms": 0,
+   "ca_identical": 300,
+   "ca_max": 0.0,
+   "mean_rmsd": 0.003108347752541539,
+   "median_rmsd": 0.0009004057004850345,
+   "proteins_within_0p01": 193,
+   "proteins_with_atom_over_1A": 9,
+   "atoms_over_1A": 19,
+   "largest_atom_difference": 3.4511274969203902,
+   "largest_atom_difference_protein": "6L78_A"
+  },
+  "optimized": {
+   "atoms": 516038,
+   "unmatched_atoms": 0,
+   "ca_identical": 0,
+   "ca_max": 0.19034967822405302,
+   "mean_rmsd": 0.16027810495465541,
+   "median_rmsd": 0.1480315968393534,
+   "proteins_within_0p01": 7,
+   "proteins_with_atom_over_1A": 231,
+   "atoms_over_1A": 2466,
+   "largest_atom_difference": 10.65639850043156,
+   "largest_atom_difference_protein": "6ILR_B"
+  },
+  "timing": {
+   "proteins": 30,
+   "mean_residues": 215.9,
+   "kept": {
+    "python": 1.0899133400060237,
+    "c": 0.039134336674275495,
+    "c_reported": 0.0098
+   },
+   "optimized": {
+    "python": 15.58239506666238,
+    "c": 0.07099179999592403,
+    "c_reported": 0.0415
+   }
+  }
+ },
+ "accuracy": {
+  "proteins": 300,
+  "before": {
+   "backbone": 0.46015992860312754,
+   "sidechain": 2.36790962457335,
+   "chi1": 0.5969790593889461,
+   "clashes": 32606
+  },
+  "after": {
+   "backbone": 0.46015992860312754,
+   "sidechain": 2.205860705217169,
+   "chi1": 0.6271523298462428,
+   "clashes": 5339
+  }
+ },
+ "selection": {
+  "eligible": 55347,
+  "selected": 33041,
+  "covered": 50837,
+  "commonest_well": 31827,
+  "missed_by_pool_size": {
+   "2": {
+    "count": 2076,
+    "of": 8513
+   },
+   "8+": {
+    "count": 2309,
+    "of": 4734
+   }
+  },
+  "chi1_absent": {
+   "one_candidate": {
+    "count": 2071,
+    "of": 5632
+   },
+   "PRO": {
+    "count": 870,
+    "of": 3144,
+    "mean_candidates": 1.2283715012722647
+   }
+  },
+  "sidechain_absent": {
+   "total": {
+    "count": 20783,
+    "of": 60812
+   },
+   "by_residue": [
+    {
+     "name": "ARG",
+     "count": 2631,
+     "of": 2900
+    },
+    {
+     "name": "HIS",
+     "count": 1034,
+     "of": 1454
+    },
+    {
+     "name": "GLN",
+     "count": 1845,
+     "of": 2633
+    },
+    {
+     "name": "TRP",
+     "count": 703,
+     "of": 1008
+    },
+    {
+     "name": "TYR",
+     "count": 1668,
+     "of": 2454
+    },
+    {
+     "name": "PHE",
+     "count": 1664,
+     "of": 2569
+    },
+    {
+     "name": "LYS",
+     "count": 2197,
+     "of": 3443
+    },
+    {
+     "name": "GLU",
+     "count": 2318,
+     "of": 3692
+    },
+    {
+     "name": "MET",
+     "count": 764,
+     "of": 1238
+    },
+    {
+     "name": "ASN",
+     "count": 1310,
+     "of": 3027
+    },
+    {
+     "name": "ASP",
+     "count": 1304,
+     "of": 3947
+    },
+    {
+     "name": "LEU",
+     "count": 1336,
+     "of": 5673
+    },
+    {
+     "name": "ILE",
+     "count": 582,
+     "of": 3239
+    },
+    {
+     "name": "CYS",
+     "count": 123,
+     "of": 951
+    },
+    {
+     "name": "PRO",
+     "count": 289,
+     "of": 3143
+    },
+    {
+     "name": "SER",
+     "count": 379,
+     "of": 4885
+    },
+    {
+     "name": "THR",
+     "count": 302,
+     "of": 4257
+    },
+    {
+     "name": "VAL",
+     "count": 261,
+     "of": 4697
+    },
+    {
+     "name": "ALA",
+     "count": 73,
+     "of": 5602
+    }
+   ]
+  }
+ }
+}

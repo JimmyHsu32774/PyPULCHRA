@@ -1,0 +1,191 @@
+\documentclass[10pt,letterpaper]{article}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,amsmath,amssymb,booktabs,graphicx,xcolor}
+\usepackage[margin=0.8in]{geometry}
+\usepackage[colorlinks=true,linkcolor=blue,urlcolor=blue]{hyperref}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\newcommand{\ca}{\ensuremath{\mathrm{C}_{\alpha}}}
+\newcommand{\Aunit}{\ensuremath{\,\text{\AA}}}
+\newcommand{\norm}[1]{\left\lVert #1\right\rVert_2}
+\newcommand{\ind}[1]{\mathbf{1}\!\left[#1\right]}
+\newcommand{\figblock}[3]{\begin{center}\includegraphics[width=#2\linewidth]{figures/#1}\end{center}\vspace{-0.7em}\small #3\par\normalsize}
+\newcommand{\sectionpage}[1]{\clearpage\section{#1}}
+\hypersetup{pdftitle={PyPULCHRA},pdfauthor={Yitian Xiao, Jimmy Hsu, Caroline Rhoads, Tiffany Su}}
+\begin{document}
+{\color{black}\fontsize{26}{30}\selectfont\bfseries PyPULCHRA\par}
+\vspace{1pt}
+{\color{black}\fontsize{14}{18}\selectfont How far is a $\ca$ trace from a full atomic structure?\par}
+\vspace{4pt}
+Yitian Xiao, Jimmy Hsu, Caroline Rhoads, Tiffany Su\par
+{\small 02-601 Programming for Scientists \enspace\textbar\enspace Group 14
+\enspace\textbar\enspace December 11, 2026
+\hfill\href{https://github.com/JimmyHsu32774/PyPULCHRA_eval}{GitHub repository}\par}
+
+\section{From a trace to atoms}
+\noindent\begin{minipage}[t]{0.63\linewidth}
+\vspace{0pt}
+\setlength{\parskip}{5pt}
+A $\ca$ trace gives us one point per residue. In Figure~1, the gold trace shows the fold of ubiquitin. The faint atoms show the backbone and side-chain detail left out of the trace. PULCHRA fills in that detail using libraries of backbone fragments and side-chain conformations \cite{pulchra}.
+
+We reimplemented the $\ca$-only workflow in Python so we could inspect each candidate pool. When a side chain is wrong, did the program pick the wrong candidate, or was a close match missing from the pool?
+
+\textbf{Backbone reconstruction.} We slide a four-point window $p_0,\ldots,p_3$ along the $\ca$ trace. Two distances and a signed end-to-end distance describe its shape. In the equations below, $u_j=p_{j+1}-p_j$ and $\operatorname{sgn}_+(z)$ is $-1$ for $z<0$ and $+1$ otherwise.
+\end{minipage}\hfill
+\begin{minipage}[t]{0.33\linewidth}
+\vspace{0pt}
+\includegraphics[width=\linewidth,trim=875bp 220bp 55bp 190bp,clip]{figures/presentation_sources/01_title_light.png}\par
+{\small\raggedright\textbf{Figure 1.} The $\ca$ trace and experimental structure of ubiquitin (1UBQ).\par}
+\end{minipage}
+\par\vspace{7pt}
+
+We bin these distances and score each library entry as follows:
+\begin{align}
+(r_1,r_2,r_3)&=\bigl(\norm{p_2-p_0},\norm{p_3-p_1},
+  \operatorname{sgn}_+((u_0\times u_1)\cdot u_2)\norm{p_3-p_0}\bigr),\label{eq:descriptor}\\
+q&=\left(\left[\frac{r_1-4.6}{0.3}\right]_{0}^{9},
+          \left[\frac{r_2-4.6}{0.3}\right]_{0}^{9},
+          \left[\frac{r_3+11}{0.3}\right]_{0}^{73}\right),\qquad
+S(b,q)=|b_1-q_1|+|b_2-q_2|+0.2|b_3-q_3|.\label{eq:bins}
+\end{align}
+Here $[z]_a^b$ truncates toward zero and clips to $[a,b]$. We take the first fragment with the lowest score from the standard or proline table. To fit its anchors to the input trace, we use the SVD $X_c^\top Y_c=U\Sigma V^\top$ of the centered cross-covariance:
+\begin{equation}
+R=U\,\mathrm{diag}(1,1,\operatorname{sgn}\det(UV^\top))V^\top,
+\qquad t=\bar y-\bar xR,\qquad x_j^{\rm placed}=x_jR+t.\label{eq:kabsch}
+\end{equation}
+The fit minimizes squared anchor distances over proper rotations. We use it to place C and O on the preceding residue and N on the current one. At each end we extrapolate two anchors by fitting overlapping triples. We skip segments with fewer than five $\ca$ atoms. Python uses an SVD fit and C uses an iterative fit.
+
+\textbf{Side-chain reconstruction.} For each residue type, we use Eq.~\eqref{eq:bins} to find the nearest bin and retrieve all its conformers. We skip the library's anchor row when reading side-chain atoms. The neighboring $\ca$ positions $p_-,p_i,p_+$ define the placement frame:
+\begin{align}
+e_1&=\widehat{p_+-p_-}, &
+e_2&=\widehat{(p_+-p_i)\times(p_i-p_-)}, & e_3&=e_1\times e_2,\\
+A_i&=[e_1\ e_2\ e_3], & x_{icj}&=p_i+A_i v_{icj}, & c_i^{\rm sel}&=\text{first conformer in the nearest bin}.\label{eq:placement}
+\end{align}
+The hat denotes normalization, and $v_{icj}$ is the local position of atom $j$ in candidate $c$. The initial choice uses the library order. The clash pass comes later. We tested $\ca$-only input.
+
+{\small\textit{Code credit.} Yitian is credited for Eqs.~(1)--(3). Jimmy wrote the frame in Eq.~(4). Tiffany's rotamer code uses the score in Eq.~(2) and implements Eq.~(5), with AI assistance marked in retrieval and selection.\par}
+
+\sectionpage{Refining the trace and correcting clashes}
+\textbf{Optional $\ca$ refinement.} Eqs.~(6)--(9) give the details of Jimmy's optimizer in \texttt{optimize.py}. For the accuracy comparison, it is enough to know whether refinement was enabled. For current positions $x_i$ and input positions $x_i^0$, let $s_i=\norm{x_i-x_i^0}$, $d_{ij}=\norm{x_i-x_j}$, and
+\begin{equation}
+\theta_i=\arccos\!\left(\frac{(x_{i-1}-x_i)\cdot(x_{i+1}-x_i)}{d_{i,i-1}d_{i,i+1}}\right),\qquad
+\theta_i^*=\operatorname{clip}(\theta_i,80^\circ,150^\circ).
+\end{equation}
+The line search scores trial steps using angles in radians. The formula omits the numerical distance floor:
+\begin{align}
+E(x)={}&0.01\sum_i s_i^2\ind{s_i>s_{\max}}
+  +10\sum_{i>0}(d_{i,i-1}-\ell_i)^2\notag\\
+ &+10\sum_{i-j\ge 3} d_{ij}^2\ind{d_{ij}<3.5}
+  +20\sum_{i\,\mathrm{interior}}(\theta_i-\theta_i^*)^2.\label{eq:energy}
+\end{align}
+By default, $s_{\max}=3.0\Aunit$ and $\ell_i=3.8\Aunit$. Optional cis-proline detection can set $\ell_i=2.9\Aunit$ and is off in our runs. The update uses the negative gradients of the active displacement, bond and angle terms. Short nonlocal pairs use the following repulsive rule:
+\begin{equation}
+g_i^{\rm close}=-80(d_{ij}-3.5)\,\frac{x_i-x_j}{d_{ij}},\qquad
+g_j^{\rm close}=-g_i^{\rm close}.
+\end{equation}
+The repulsive update and the short-contact score in Eq.~\eqref{eq:energy} serve different roles. The line search starts at $[-1,1]$, expands the endpoints as needed, and tests midpoints on the larger side. For step size $a$ and update direction $g_k$,
+\begin{equation}
+x^{(k+1)}=x^{(k)}+a\,(1+\eta_k\xi_k)\odot g_k,\qquad \eta_0=0.5,\quad \eta_{k+1}=0.75\eta_k.
+\end{equation}
+$\xi_k$ comes from a seeded Park--Miller sequence. The perturbation stops when $\eta<0.001$. The loop ends when the update is small, progress stalls for three iterations, or it reaches the iteration cap.
+
+\textbf{C7 clash correction.} Caroline's code finds close pairs with a KD-tree. Let $m_i(a)$ indicate that atom $a$ belongs to residue $i$, and let $\mathcal P$ be the unordered pairs left after excluding bonded, within-side-chain, and backbone--backbone pairs. For each clashing residue we try its candidates in library order:
+\begin{equation}
+J_i(c)=\sum_{\{a,b\}\in\mathcal P}\bigl(m_i(a)+m_i(b)\bigr)
+ \ind{\norm{x_a(c)-x_b(c)}<d_0},\qquad
+c_i^{\rm new}=\operatorname*{arg\,min}_{c\in P_i}^{\rm first}J_i(c).\label{eq:clash}
+\end{equation}
+Each replacement takes effect before the next residue is tested. We keep the backbone fixed, stop trying candidates for a residue when its clash count reaches zero, and make at most three passes. Current code uses $d_0=1.6\Aunit$. The slide benchmark used $2.0\Aunit$.
+
+\sectionpage{Does the port agree with C, and is the result accurate?}
+We match heavy atoms by chain, residue number, insertion code and atom name. If C leaves the ID blank for a single chain, we use the input ID. Yitian's RMSD function (Y2) uses the $N$ matched atoms as follows:
+\begin{equation}
+\mathrm{RMSD}(X,Y)=\sqrt{\frac{1}{N}\sum_{j=1}^{N}\norm{x_j-y_j}^{2}}.\label{eq:rmsd}
+\end{equation}
+To compare \textbf{Python with C}, we use the same trace, turn off correction, and compare coordinates in the input frame. To measure \textbf{accuracy against experiment}, we fit the matched N, $\ca$, C and O atoms using Eq.~\eqref{eq:kabsch}. We then apply that fit to the whole structure and calculate separate backbone and side-chain RMSDs. The slide benchmark used 300 single-chain Test proteins (66,468 residues, seed 1234) and averaged RMSD across proteins.
+
+\figblock{slides_agreement_accuracy.png}{1.0}{\textbf{Figure 2.} Python/C agreement and timing, alongside accuracy against experiment before and after C7.}
+
+The left panel of Figure~2 shows the mean RMSD with $\ca$ kept, rounded to $0.003\Aunit$, and timings from 30 proteins. All 516,038 heavy atoms matched by identity in both modes. Mean Python/C RMSD rose from $0.0031\Aunit$ with the input $\ca$ coordinates to $0.1603\Aunit$ after optimization. In those modes, 9 and 231 proteins had at least one atom more than $1\Aunit$ apart, respectively. Small changes in the trace can change which bins are selected.
+
+The right panel uses optimized $\ca$ coordinates, a backbone fit to experiment, and C7 at $2.0\Aunit$. Before C7, mean backbone and side-chain RMSDs were $0.460\Aunit$ and $2.368\Aunit$. C7 cut the contact count from 32,606 to 5,339 and mean side-chain RMSD to $2.206\Aunit$. Side-chain RMSD improved for 266 proteins, worsened for 32, and stayed the same for two.
+
+\textbf{Try it on 1UBQ.} Install the dependencies in Section~\ref{sec:run} and run from the repository root:
+\begin{verbatim}
+python tools/demo_1ubq.py
+\end{verbatim}
+The bundled \href{https://www.rcsb.org/structure/1UBQ}{1UBQ} chain A trace has 76 $\ca$ positions. Our run rebuilt 602 heavy atoms, with pre-correction backbone and side-chain RMSDs of $0.374\Aunit$ and $1.991\Aunit$ against experiment. At the current $1.6\Aunit$ cutoff, C7 reduced the contact count from 9 to 0 and side-chain RMSD to $1.722\Aunit$. Of the 70 residues eligible for the $1\Aunit$ test, 27 were selected correctly, 12 were recoverable and 31 were uncovered. Find the summary, two output PDBs and per-residue CSV in \texttt{results/demo\_1ubq/}.
+
+\sectionpage{Was the right answer in the candidate pool?}
+Each candidate $c\in P_i$ for residue $i$ receives the same backbone transform as the initially selected structure. We score it by side-chain heavy-atom RMSD or by the error in its first side-chain torsion. For the torsion, let $p_0,p_1,p_2,p_3$ be N, $\ca$, C$\beta$, and the residue-specific $\gamma$ atom. Define $h=\widehat{p_2-p_1}$, $M=I-hh^\top$, $v=M(p_0-p_1)$ and $w=M(p_3-p_2)$.
+\begin{align}
+\chi_1&=\frac{180}{\pi}\operatorname{atan2}\!\left((h\times v)\cdot w,\;v\cdot w\right),\notag\\
+e_\chi(\alpha,\beta)&=\left|\bigl((\alpha-\beta+180^\circ)\bmod 360^\circ\bigr)-180^\circ\right|.\label{eq:chi}
+\end{align}
+We wrap the dihedral to $[-180^\circ,180^\circ)$. The $\chi_1$ analysis excludes Gly, Ala and cases with missing atoms or degenerate geometry. The RMSD analysis excludes Gly and residues missing required native atoms. For either metric we compare the original choice with the candidate that has the lowest error:
+\begin{equation}
+e_i^{\rm sel}=e_i(c_i^{\rm sel}),\quad e_i^*=\min_{c\in P_i}e_i(c),\qquad
+L_i(\tau)=\begin{cases}
+ \text{selected correctly}, & e_i^{\rm sel}\le \tau,\\
+ \text{recoverable}, & e_i^*\le\tau<e_i^{\rm sel},\\
+ \text{uncovered}, & \tau<e_i^*.
+\end{cases}\label{eq:oracle}
+\end{equation}
+We use $\tau=40^\circ$ for $\chi_1$ and $1\Aunit$ for side-chain RMSD. The Oracle uses the experimental structure to identify the best candidate. Yitian is credited for the torsion geometry and the Oracle logic (Y3, J2--J3). Codex wrote the angular-error helper and the batch analysis that combines these metrics. In Figure~3, green marks the original choice and gray marks another candidate. We move the blue target to illustrate each outcome. The figure's ``library gap'' label refers to a gap in the placed pool.
+
+\figblock{slides_candidate_cases.png}{0.92}{\textbf{Figure 3.} Three possible outcomes when comparing the original choice with the candidate pool.}
+
+\begin{center}\small
+\begin{tabular}{lrr}\toprule
+Nearest-bin diagnosis & $\chi_1\le40^\circ$ ($n=55{,}347$) & RMSD $\le1\Aunit$ ($n=60{,}812$)\\\midrule
+Selected correctly & 33,041 (59.7\%) & 28,056 (46.1\%)\\
+Present but not selected & 17,796 (32.2\%) & 11,973 (19.7\%)\\
+No acceptable candidate in the placed pool & 4,510 (8.1\%) & 20,783 (34.2\%)\\\bottomrule
+\end{tabular}
+\end{center}
+Of the 32,756 side chains that missed the $1\Aunit$ cutoff, 11,973 (36.6\%) had a better candidate that met it. The other 20,783 had no candidate within the cutoff.
+
+\sectionpage{Why was a good conformation missed?}
+\textbf{Selection matters for the first angle.} Taking the first conformer gave 59.7\% $\chi_1$ accuracy. The Oracle reached 91.9\%, a gap of 32.2 percentage points (Figure 4). For comparison, we picked the best fixed angle from $\{-60^\circ,60^\circ,180^\circ\}$ for each residue type on the same sample. That baseline reached 57.5\%. Recoverable errors made up 24.4\% of residues with two candidates and 48.8\% of those with eight or more. These groups contain different mixes of residue types.
+
+\textbf{Coverage matters for the whole side chain.} The share of residues with no candidate within $1\Aunit$ rose from 7.2\% for one $\chi$ angle to 76.1\% for four (Figure 4). We pooled eligible residues within each angle group and excluded proline. Three preferred wells per torsion would give roughly $3^k$ combinations for $k$ independent torsions. The retrieved pools are much smaller.
+
+\figblock{04_selection_and_coverage.png}{1.0}{\textbf{Figure 4.} $\chi_1$ accuracy by selection rule (left) and pool coverage by side-chain torsion count (right).}
+
+Figure~5 shows two residues in 1UBQ after the same backbone alignment used for scoring. Ser57 has three candidates, and the original choice is $0.117\Aunit$ from experiment. Arg54 has five candidates, and the closest is $1.982\Aunit$ away.
+\begin{center}
+\includegraphics[width=0.53\linewidth,trim=0bp 170bp 735bp 0bp,clip]{figures/slides_pool_complexity.png}
+\end{center}
+{\small\textbf{Figure 5.} Experimental and candidate side-chain conformations for Ser57 and Arg54 in 1UBQ.\par}
+
+Better ranking could help when a close match is available. For uncovered residues, wider retrieval, a different library or better backbone placement might help. We did not test which would make the biggest difference. Matching by exact atom name can also penalize swaps of symmetry-equivalent atoms.
+
+\sectionpage{Run and reproduce the results}\label{sec:run}
+\textbf{Quick start.} Clone the \href{https://github.com/JimmyHsu32774/PyPULCHRA_eval}{GitHub repository} and run these commands from its root in a fresh Python 3.12 environment. The 1UBQ trace, experimental structure, and saved benchmark measurements are included.
+
+\begin{verbatim}
+python -m pip install -r requirements.txt
+python tools/demo_1ubq.py
+python analysis_saved.py
+\end{verbatim}
+The demo reconstructs 1UBQ and writes PDBs and error metrics in \texttt{results/demo\_1ubq/}. The second script recomputes the 300-protein statistics from saved CSVs and checks the slide values. It writes four plots to the \texttt{figures/} subdirectory of \texttt{results/slide\_reproduction/}, including the data plot in Figure~4. It uses recorded runtimes. The presentation images in Figures~1--3 and~5 are supplied assets.
+
+\textbf{Compare 1UBQ with C.} Follow the README to build C revision \texttt{23a3e4a} with \texttt{\_PRESERVE=0}. Run these commands with the path to the executable:
+{\footnotesize\begin{verbatim}
+python run.py reconstruct --input data/demo/Input --output results/python_output --sidechains --both-modes
+python run_C.py data/demo/Input results/C_output --pulchra /path/to/pulchra --both-modes
+python -X utf8 analysis.py --input data/demo/Input --native data/demo/native --results results
+\end{verbatim}}
+This writes a separate one-protein report and figure in \texttt{results/analysis/}.
+
+\textbf{Full reconstruction benchmark.} Start with the dataset linked in \texttt{data/data\_link.txt}, the protein list in \texttt{results/saved\_300/sample.txt}, and the settings in \texttt{results/saved\_300/run.json}. The historical run used \texttt{e9f320a} with \texttt{stages.py} from \texttt{26bd1d9} and a $2.0\Aunit$ cutoff. The current C7 cutoff is $1.6\Aunit$.
+
+\textbf{Performance and scope.} On the 30-protein timing sample, Python and C averaged 1.09 and 0.039 seconds per protein with $\ca$ kept, and 15.58 and 0.071 seconds with optimization. Python timing excludes startup and table loading. C timing includes process startup. We tested reconstruction of standard protein heavy atoms from $\ca$ traces. Ligands, hydrogens and C chirality correction are outside our evaluation.
+
+\textbf{Contributions and AI use.} Yitian worked on parsing, rigid geometry, backbone reconstruction and candidate evaluation. Jimmy worked on trace optimization and the reconstruction pipeline. Tiffany worked on the rotamer tables and on retrieving, placing and selecting candidates. Caroline worked on clash detection, correction and the before-and-after comparison. We used AI to help with integration, supporting scripts, tests, analysis and figures. See the source for authorship details.
+
+\vspace{-0.35em}
+\begin{thebibliography}{9}\small
+\bibitem{pulchra} P. Rotkiewicz and J. Skolnick. Fast procedure for reconstruction of full-atom protein models from reduced representations. \emph{J. Comput. Chem.} 29, 1460--1465 (2008). \href{https://doi.org/10.1002/jcc.20906}{doi:10.1002/jcc.20906}.
+\end{thebibliography}
+\end{document}

@@ -1,0 +1,26 @@
+{
+ "proteins": 30,
+ "seed": 1234,
+ "split": "Test",
+ "c_repeats": 5,
+ "note": "One process, one protein at a time. Corrections off in both programs. Python times exclude interpreter start and library loading; C wall-clock times include process start.",
+ "mean_residues": 215.9,
+ "median_residues": 214.0,
+ "python_library_load_s": 0.5962010000366718,
+ "kept": {
+  "python_mean_s": 1.0899133400060237,
+  "python_median_s": 0.8457211500499398,
+  "c_wall_mean_s": 0.039134336674275495,
+  "c_reported_mean_s": 0.0098,
+  "ratio_to_c_wall": 27.850563792038557,
+  "python_s_per_100_residues": 0.5048232237174728
+ },
+ "optimized": {
+  "python_mean_s": 15.58239506666238,
+  "python_median_s": 11.2355594499968,
+  "c_wall_mean_s": 0.07099179999592403,
+  "c_reported_mean_s": 0.0415,
+  "ratio_to_c_wall": 219.4957032721672,
+  "python_s_per_100_residues": 7.217413185114581
+ }
+}

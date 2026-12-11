@@ -1,0 +1,6 @@
+__pycache__/
+.pytest_cache/
+/.venv/
+/reference/pulchra/
+/results/*
+!/results/saved_300/

@@ -1,0 +1,40 @@
+{
+  "repository": "https://github.com/JimmyHsu32774/02601-slides",
+  "commit": "4104a64538bfca32fcbc2909b2ff2447dee91c28",
+  "images": [
+    {
+      "source": "talks/pypulchra-5min/check/04_port-and-accuracy_light.png",
+      "sha256": "21f4f52953abae7abbffefe8616e671ae5bc7c0e92d62f9236cc9ec996e9d442",
+      "output": "slides_agreement_accuracy.png",
+      "crop": [
+        60,
+        160,
+        1540,
+        817
+      ]
+    },
+    {
+      "source": "talks/pypulchra-5min/check/05_evaluation_light.png",
+      "sha256": "74200b798e2a51b6e8f4efb9b9b384b6ce899ff7d72e1cb0d2ef6da009569450",
+      "output": "slides_candidate_cases.png",
+      "crop": [
+        60,
+        120,
+        1540,
+        817
+      ]
+    },
+    {
+      "source": "talks/pypulchra-5min/check/08_not-there_light.png",
+      "sha256": "aa790ce89f606e3a887715a477c1424cb6dd8078468d5fe8475e3f31835da2e2",
+      "output": "slides_pool_complexity.png",
+      "crop": [
+        60,
+        155,
+        1540,
+        820
+      ]
+    }
+  ],
+  "note": "Reuse of supplied light-theme slide renders, cropped to their content panels. Candidate-case figure is schematic; blue target positions are illustrative, not three measured cases."
+}
