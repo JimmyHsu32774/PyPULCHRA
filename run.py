@@ -1,5 +1,7 @@
 """Reconstruct a protein backbone from a CA PDB file."""
 
+# Human reviewer: Jimmy Hsu (Codex-written portions)
+
 import argparse
 import hashlib
 import json

@@ -6,6 +6,7 @@ from pypulchra.clashes import build_excluded_pairs, find_close_pairs, pair_overl
 COORDS = [[0., 0., 0.], [1., 0., 0.], [10., 0., 0.]]
 
 
+# Author: Caroline Rhoads
 def as_pairs(array):
     return sorted((min(map(int, pair)), max(map(int, pair))) for pair in array)
 

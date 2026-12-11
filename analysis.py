@@ -2,6 +2,8 @@
 
 written by codex
 """
+# Human reviewer: Jimmy Hsu
+
 import argparse
 import hashlib
 import json

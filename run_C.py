@@ -1,4 +1,6 @@
 """Rebuild PDB inputs with C PULCHRA, without clash/chirality correction."""
+# Human reviewer: Jimmy Hsu
+
 import argparse
 import hashlib
 import json

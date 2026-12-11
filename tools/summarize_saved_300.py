@@ -3,7 +3,7 @@
 AI-authored (Claude). Standard library only; every number is recomputed from proteins.csv,
 candidate_residues.csv and python_vs_c/comparison.csv.
 
-Human reviewer: pending team review.
+Human reviewer: Yitian Xiao.
 Usage: python tools/summarize_saved_300.py INPUT_DIR [OUTPUT_DIR]
 """
 import csv

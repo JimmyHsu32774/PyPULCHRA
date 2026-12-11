@@ -1,4 +1,4 @@
-"""Author: OpenAI Codex. Human reviewer: pending team review.
+"""Author: OpenAI Codex. Human reviewer: Yitian Xiao.
 
 Regenerate the presentation statistics and plots from the archived measurements.
 Run from the repository root: python analysis_saved.py

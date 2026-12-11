@@ -8,6 +8,7 @@ from pypulchra.reconstruct import _count_clashes, _find_clashes, correct_structu
 ON = {'correct_sidechains': True}
 
 
+# Author: Caroline Rhoads
 def clashing_ala():
     # One ALA between two GLY. The CB sits on its own CA, within 1.6 A of that residue's N and C.
     keys, coords = [], []
@@ -21,6 +22,7 @@ def clashing_ala():
     return {'atom_keys': keys, 'residue_names': names, 'coords': np.array(coords)}
 
 
+# Author: Caroline Rhoads
 def pool(ids, coordinates, **extra):
     record = {'residue_key': ('A', 2, ''), 'candidate_ids': ids, 'coordinates': coordinates,
               'atom_names': ['CB'], 'origin': [0., 0., 0.], 'axes': np.eye(3)}

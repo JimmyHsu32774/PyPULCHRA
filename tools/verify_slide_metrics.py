@@ -1,6 +1,6 @@
 """Verify presentation metrics against the saved measurements and regenerate slide-style charts.
 
-Author: OpenAI Codex. Human reviewer: pending team review.
+Author: OpenAI Codex. Human reviewer: Yitian Xiao.
 """
 import json
 import math
@@ -12,13 +12,13 @@ SLIDE_SOURCES = ROOT / 'docs/figures/presentation_sources'
 CHI_GROUPS = ('ALA', 'SER CYS THR VAL', 'ASP ASN LEU ILE HIS PHE TYR TRP', 'GLU GLN MET', 'LYS ARG')
 
 
-# Author: OpenAI Codex. Human reviewer: pending team review.
+# Author: OpenAI Codex. Human reviewer: Yitian Xiao.
 def read_json(path):
     """Read a bundled UTF-8 result or slide data file."""
     return json.loads(path.read_text(encoding='utf-8'))
 
 
-# Author: OpenAI Codex. Human reviewer: pending team review.
+# Author: OpenAI Codex. Human reviewer: Yitian Xiao.
 def main():
     """Verify values against the deck snapshots, then write plot inputs and figures."""
     source = Path(sys.argv[1])

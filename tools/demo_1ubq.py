@@ -1,6 +1,6 @@
 """Run the bundled 1UBQ example with the Python reconstruction and analysis modules.
 
-Author: OpenAI Codex. Human reviewer: pending team review.
+Author: OpenAI Codex. Human reviewer: Yitian Xiao.
 """
 import argparse
 import json
@@ -19,7 +19,7 @@ from pypulchra.reconstruct import _find_clashes
 from pypulchra.stages import ReconstructionEngine
 
 
-# Author: OpenAI Codex. Human reviewer: pending team review.
+# Author: OpenAI Codex. Human reviewer: Yitian Xiao.
 def main():
     """Rebuild the bundled trace and save native accuracy and candidate diagnostics."""
     parser = argparse.ArgumentParser(description=__doc__)
