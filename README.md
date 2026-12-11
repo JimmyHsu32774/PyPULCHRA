@@ -82,20 +82,6 @@ The full slides analysis requires the matching original full-atom structures. C�
 
 Use separate `--output`, C results and analysis `--results` paths when keeping several datasets. Reusing an output folder replaces same-named results; the analysis uses only files in the specified input folder.
 
-## Analysis definitions
-
-`analysis.py` is marked `written by codex` and implements the slides' analysis:
-
-- **Python/C agreement:** compare matching heavy atoms directly, without alignment, for both kept and optimized Cα. Report mean/median per-protein RMSD, atom-set differences, identical Cα and large atom differences. C uses `-h -o -z` to disable hydrogen output, excluded-volume correction and chirality correction; Python correction is off for this comparison.
-- **Native accuracy:** optimize Cα, then compare Python before and after the team's C7 side-chain correction. Fit N/CA/C/O to the experimental backbone once and apply that transform to the side chains. Report backbone/side-chain RMSD, χ1 accuracy and clashes. The team's correction is distinct from C PULCHRA's correction.
-- **Candidate diagnosis:** score every placed conformer of the **nearest bin**, before correction, using the same backbone transform. Classify each eligible residue as `selected_correct`, `recoverable_selection_error` (present, not selected) or `uncovered`. Thresholds are side-chain RMSD ≤ 1 Å and circular χ1 error ≤ 40°. χ1 uses N–CA–CB–CG (OG/SG/OG1/CG1 where appropriate); GLY/ALA have no χ1, and GLY has no heavy side chain. Missing atoms or degenerate geometry are excluded with explicit status counts.
-- **Selection versus coverage:** compare selected χ1 with the best candidate, the first candidate in the native χ1 well (falling back to the original selection), and the best fixed −60°/+60°/180° guess per residue type. Summarize diagnoses by residue type, pool size and number of χ angles; PRO is excluded from the χ-angle-count chart. Repeat the RMSD diagnosis at 0.5, 1.0, 1.5 and 2.0 Å.
-- **Runtime:** summarize the same input set in both modes. Python timing excludes interpreter startup, library loading and PDB I/O; C timing includes process startup. Machine speed, cache state and sample size affect results.
-
-RMSDs are means over proteins; χ1 accuracy and diagnosis fractions pool eligible residues. Matching uses exact heavy-atom names without symmetry swaps. Clashes use distance < 1.6 Å, exclude backbone–backbone pairs and the bonded/intra-side-chain exclusions defined in `pypulchra/clashes.py`. “Uncovered” refers to the retrieved, placed pool; backbone placement can contribute.
-
-Candidate coordinates cannot be recovered from finished PDBs. The third command therefore reruns Python once per input to expose optimized pre-correction candidates and perform C7 correction, then verifies the reconstructed selection against the saved optimized output. It does not rerun C. For large inputs this adds computation time.
-
 ## Other uses and tests
 
 Single-file backbone reconstruction remains available:
@@ -122,5 +108,3 @@ Run the tests from this directory:
 ```bash
 python -m pytest -q tests
 ```
-
-C integration tests run when `pulchra` is on `PATH`. Passing these tests and the included demo does not establish correctness on every possible PDB or exact equivalence of Python/C optimization for the full dataset.
