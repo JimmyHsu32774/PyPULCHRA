@@ -9,6 +9,7 @@ from .reconstruct import (rebuild_backbone, retrieve_rotamers, select_original_c
 
 
 # written by codex.
+# Human reviewer: Yitian Xiao
 def make_stages(backbone_library, candidates, select, correct,
                 optimize=optimize_ca_stage, rebuild=rebuild_backbone):
     """Connect CA optimization and backbone reconstruction to side-chain stages."""
@@ -291,6 +292,7 @@ def assemble_selected_structure(backbone, pools, selected_ids, options):
 
 
 # Written by Codex
+# Human reviewer: Yitian Xiao
 class ReconstructionEngine:
     def __init__(self):
         self.libraries = {

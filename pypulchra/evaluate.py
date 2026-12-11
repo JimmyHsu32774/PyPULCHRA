@@ -217,6 +217,7 @@ def evaluate_chi1(reference_atoms, predicted_atoms, definitions, angle_fn, error
 
 
 # AI-assisted evaluation infrastructure from the notebook reference module.
+# Human reviewer: Yitian Xiao (constants and the three helpers below)
 BACKBONE_ATOMS = {'N', 'CA', 'C', 'O'}
 ALL_BACKBONE_ATOMS = BACKBONE_ATOMS | {'OXT'}
 

@@ -58,6 +58,7 @@ def parse_rotomer_libraries(idx_path=REFERENCE_ARCHIVE, coords_path=REFERENCE_AR
         idx_text = idx_path.read_text(encoding='utf-8', errors='replace')
 
     # written by Claude
+    # Human reviewer: Yitian Xiao
     def parse_rotomer_stat_idx_libarary():
         """
         Read by default rot_data_idx.h into a list in the form of [residue, bin13_1, bin13_2, 
@@ -115,6 +116,7 @@ def parse_rotomer_libraries(idx_path=REFERENCE_ARCHIVE, coords_path=REFERENCE_AR
         heavy_atoms_text = heavy_atoms_path.read_text(encoding='utf-8', errors='replace')
 
     # written by Claude
+    # Human reviewer: Yitian Xiao
     def parse_heavy_atoms_library():
         """Read heavy_atoms[200] from heavy_atoms.h into dict in form of {residue name: [side-chain atom names]}.
 

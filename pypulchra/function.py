@@ -235,6 +235,7 @@ def write_backbone_pdb(path, backbone):
 
 # Task: J1
 # written by codex.
+# Human reviewer: Yitian Xiao
 def angular_error_deg(a, b, period=360.0):
     """Smallest circular distance in degrees."""
     if not np.isfinite([a, b, period]).all() or period <= 0:
@@ -242,6 +243,7 @@ def angular_error_deg(a, b, period=360.0):
     return float(abs((a - b + period / 2) % period - period / 2))
 
 
+# Human reviewer: Yitian Xiao
 def pdb_paths(path):
     """Return PDB inputs, rejecting missing or empty folders."""
     path = Path(path)
