@@ -26,7 +26,7 @@ cd ../..
 
 ## Three commands
 
-Place Cα PDBs in `data/Input/` and the corresponding experimental full-atom PDBs in `data/Native/`. Each native file must have **the same filename, residue numbering, insertion codes and chain ID** as its Cα input. Use one protein chain per input file, as in the slides. The analysis maps C's blank single-chain ID back to the input chain.
+Place the processed Cα PDBs in `data/Input/`. Python and C rebuild these same inputs independently. For the slides’ native-accuracy and candidate-coverage metrics, pass the directory containing the corresponding original experimental full-atom PDBs to `analysis.py --native`. No native structure is bundled. Each reference file must have **the same filename, residue numbering, insertion codes and chain ID** as its Cα input. Use one protein chain per input file, as in the slides. The analysis maps C's blank single-chain ID back to the input chain.
 
 1. Reconstruct every input with Python:
 
@@ -43,7 +43,7 @@ python run_C.py data/Input results/C_output --pulchra reference/pulchra/pulchra 
 3. Analyze both outputs against the experimental structures:
 
 ```bash
-python analysis.py --input data/Input --native data/Native --results results
+python analysis.py --input data/Input --native /path/to/original_full_atom_PDBs --results results
 ```
 
 The first two commands preserve input filenames. `--both-modes` writes the kept-Cα reconstruction directly in each output folder and the optimized reconstruction in its `optimized/` subfolder. Each runner writes `run.json` with input hashes, settings and measured runtime. The analysis checks these records so missing results, changed inputs or incompatible settings fail explicitly.
@@ -69,15 +69,16 @@ results/
 
 The full dataset is **not bundled**; `data/data_link.txt` contains its download link. To reproduce the slides' numerical totals, use the same 300 Test proteins sampled with seed 1234 and their native structures. This repository does not contain the original 300-file selection list. Other inputs produce their own measured results; no published percentages are hard-coded.
 
-### Included 1UBQ demo
+### Included Cα-only demo
 
-These are the same three commands with the bundled demo inputs. `data/demo/Native/y7_1ubq_ca.pdb` is the original [RCSB 1UBQ structure](https://files.rcsb.org/download/1UBQ.pdb), retained under the input's filename for matching.
+The bundled demo contains only Cα coordinates, so it supports reconstruction:
 
 ```bash
 python run.py reconstruct --input data/demo/Input --output results/python_output --sidechains --both-modes
 python run_C.py data/demo/Input results/C_output --pulchra reference/pulchra/pulchra --both-modes
-python analysis.py --input data/demo/Input --native data/demo/Native --results results
 ```
+
+The full slides analysis requires the matching original full-atom structures. Cα-only inputs and rebuilt Python/C outputs cannot establish experimental χ1 accuracy, side-chain RMSD or candidate coverage.
 
 Use separate `--output`, C results and analysis `--results` paths when keeping several datasets. Reusing an output folder replaces same-named results; the analysis uses only files in the specified input folder.
 

@@ -9,8 +9,7 @@ import pytest
 from analysis import score_residues
 from pypulchra.clashes import build_excluded_pairs, icm_sweep
 from pypulchra.evaluate import paired_metric_summary, summarize_recovery
-from pypulchra.function import angular_error_deg, read_ca_record
-from pypulchra.stages import ReconstructionEngine
+from pypulchra.function import angular_error_deg
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -37,21 +36,6 @@ def test_shared_backbone_fit_does_not_refit_each_candidate():
     row, = score_residues(missing, result, 'missing')
     assert row['rmsd_status'] == 'missing_native_atoms' and row['chi1_status'] == 'missing_atoms'
     assert row['rmsd_label'] is row['chi1_label'] is None
-
-
-def test_1ubq_library_gap_matches_slide_examples():
-    from analysis import read_structure
-    result = ReconstructionEngine().run(read_ca_record(ROOT / 'data/demo/Input/y7_1ubq_ca.pdb'),
-                                         dict(optimize_ca=True, correct_sidechains=True), 'nearest_bin')
-    rows = score_residues(read_structure(ROOT / 'data/demo/Native/y7_1ubq_ca.pdb', 'A'), result, '1UBQ')
-    ser = next(r for r in rows if r['number'] == 57)
-    arg = next(r for r in rows if r['number'] == 54)
-    assert ser['n_candidates'] == 3 and ser['rmsd_label'] == 'selected_correct'
-    assert ser['selected_rmsd'] == pytest.approx(.1167, abs=.001)
-    assert arg['n_candidates'] == 5 and arg['rmsd_label'] == 'uncovered'
-    assert arg['oracle_rmsd'] == pytest.approx(1.9816, abs=.001)
-    assert sum(r['chi1_status'] == 'eligible' for r in rows) == 68
-    assert sum(r['rmsd_status'] == 'eligible' for r in rows) == 70
 
 
 def test_helpers_and_chain_break_exclusions():
