@@ -145,8 +145,7 @@ def plot_results(summary, out):
     groups, gap = summary['by_chi_angles'], axes[1, 2]
     values = [100 * groups[str(n)]['rmsd']['fractions']['uncovered']
               if groups.get(str(n), {}).get('rmsd', {}).get('eligible') else np.nan for n in range(5)]
-    gap.axvspan(3.65, 4.35, color='#e9edf5', zorder=0)
-    bars = gap.bar(range(5), values, width=.36, color='#98a6bc')
+    bars = gap.bar(range(5), values, width=.36)
     gap.bar_label(bars, labels=[f'{v:.1f}%' if np.isfinite(v) else 'N/A' for v in values], padding=4, fontsize=9)
     gap.set(xticks=range(5), xticklabels=['0\nAla', '1\nSer Val', '2\nLeu Phe', '3\nGln Met', '4\nLys Arg'],
             yticks=range(0, 101, 25), yticklabels=[f'{n}%' for n in range(0, 101, 25)], ylim=(0, 110))
@@ -157,7 +156,6 @@ def plot_results(summary, out):
     gap.set_axisbelow(True)
     gap.spines[['top', 'right', 'left']].set_visible(False)
     gap.tick_params(length=0)
-    gap.get_xticklabels()[-1].set(color='#315bd6', weight='bold')
     fig.savefig(out / 'analysis.png', dpi=160)
     plt.close(fig)
 
