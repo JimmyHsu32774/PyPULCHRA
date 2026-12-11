@@ -13,7 +13,7 @@ conda activate pypulchra
 
 ## Three commands
 
-Place the processed Cα PDBs in `data/Input/`. Python and C rebuild these same inputs independently. For the slides’ native-accuracy and candidate-coverage metrics, pass the directory containing the corresponding original experimental full-atom PDBs to `analysis.py --native`. No native structure is bundled. Each reference file must have **the same filename, residue numbering, insertion codes and chain ID** as its Cα input. Use one protein chain per input file, as in the slides. The analysis maps C's blank single-chain ID back to the input chain.
+Place the processed Cα PDBs in `data/Input/`. Python and C rebuild these same inputs independently. 
 
 1. Reconstruct every input with Python:
 
