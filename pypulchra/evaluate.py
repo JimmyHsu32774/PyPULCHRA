@@ -124,7 +124,7 @@ def compare_stage_metrics(before, after, atol=1e-10):
     return metrics_dict
 
 
-# Task: T2
+# Author: Jimmy
 def summarize_recovery(labels):
     """Count the three candidate diagnoses; fractions use eligible residues only."""
     labels = list(labels)
@@ -138,20 +138,64 @@ def summarize_recovery(labels):
                 coverage=1 - counts['uncovered'] / n if n else None)
 
 
-# Task: T3
+# Author: Tiffany Su
 def paired_metric_summary(before, after, atol=1e-10):
-    """Paired finite measurements; smaller values are better."""
-    before, after = np.asarray(before, float), np.asarray(after, float)
-    if (before.ndim != 1 or before.shape != after.shape or not np.isfinite(before).all()
-            or not np.isfinite(after).all() or not np.isfinite(atol) or atol < 0):
-        raise ValueError('need matching finite 1D arrays and nonnegative tolerance')
-    delta = after - before
-    return dict(n=len(delta), mean_delta=float(delta.mean()) if len(delta) else None,
-                improved=int((delta < -atol).sum()), worsened=int((delta > atol).sum()),
-                tied=int((np.abs(delta) <= atol).sum()))
+    """
+    Compare before and after dictionaries mapping string protein IDs to numeric metrics. 
+    Return info about pairs, invalid data, and unmatched keys; delta=after-before.
+    """
+    # check that dicts have all matching keys
+    if not (before.keys() & after.keys()):
+        print("Dictionaries do not have any matching keys")
+        return {
+            'n_pairs': 0, 
+            'mean_delta': None, 
+            'n_improved': 0, 
+            'n_worsened': 0, 
+            'n_tied': 0, 
+            'n_unmatched': len(before.keys() - after.keys()) + len(after.keys() - before.keys()), 
+            'n_invalid': 0
+        }
+
+    if before.keys() ^ after.keys():
+        print("Only before dict has keys: ", before.keys() - after.keys())
+        print("Only after dict has keys:", after.keys() - before.keys())
+
+    improved_delta, worsened_delta, tied_delta = [], [], []
+    invalid = []
+    for key in before.keys() & after.keys():
+        # check for NaN values
+        if math.isnan(before[key]) or math.isnan(after[key]) or np.isfinite([before[key], after[key]]):
+            invalid.append(key)
+            print(key, "has invalid value in before or after dictionary")
+            continue
+
+        # sort diff into correct list
+        if after[key] - before[key] > atol:
+            improved_delta.append(after[key] - before[key])
+        elif after[key] - before[key] < -atol:
+            worsened_delta.append(after[key] - before[key])
+        else:
+            tied_delta.append(after[key] - before[key])
+
+    if len(improved_delta + worsened_delta + tied_delta) == 0:
+        mean_delta = None
+    else:
+        mean_delta = np.mean(improved_delta + worsened_delta + tied_delta)
+
+    return {
+        'n_pairs': len(before.keys() & after.keys()), 
+        'mean_delta': mean_delta, 
+        'n_improved': len(improved_delta), 
+        'n_worsened': len(worsened_delta), 
+        'n_tied': len(tied_delta), 
+        'n_unmatched': len(before.keys() - after.keys()) + len(after.keys() - before.keys()), 
+        'n_invalid': len(invalid),
+        'invalid_keys': invalid
+    }
 
 
-# Task: T5
+# Author: Jimmy
 def evaluate_chi1(reference_atoms, predicted_atoms, definitions, angle_fn, error_fn, tolerance=40.0):
     """Score residue-key -> four atom keys using atom-key -> coordinate mappings."""
     if not np.isfinite(tolerance) or tolerance < 0:
