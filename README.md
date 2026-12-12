@@ -1,6 +1,4 @@
-# PyPULCHRA
-
-**How far is a Cα trace from a full atomic structure?**
+# PyPULCHRA: Reconstructing Full Atomic Structures from Cα Traces
 
 A Cα trace gives us one point per residue. We reimplemented PULCHRA in Python to rebuild the missing heavy atoms and see where the reconstruction loses accuracy. When a side chain ends up in the wrong place, was a closer match in the candidate pool?
 
