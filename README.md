@@ -1,4 +1,4 @@
-# PyPULCHRA: Auditing Side-Chain Reconstruction Errors
+# PyPULCHRA: Auditing Side-Chain Reconstruction from Cα Traces
 
 When PULCHRA reconstructs a side chain from a Cα trace, does it miss because it picks the wrong candidate or because the pool has no close match? We reimplemented PULCHRA in Python, checked its output against the original C program, and scored the candidates it considered against experimental structures.
 
