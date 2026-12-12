@@ -1,4 +1,6 @@
-"""Tests for J4 assemble_candidate_record, J5 retrieve_rotamers and J6 place_candidate.
+"""
+Written using Claude
+Tests for J4 assemble_candidate_record, J5 retrieve_rotamers and J6 place_candidate.
 
 Small hand-made libraries pin the exact behaviour; the real PULCHRA rotamer library
 (reference/c-headers.zip + reference/heavy_atoms.h) checks retrieval on real data.
