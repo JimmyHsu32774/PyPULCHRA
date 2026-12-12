@@ -1,8 +1,22 @@
 # PyPULCHRA
 
-PyPULCHRA reconstructs heavy atoms from a protein's Cα trace using PULCHRA's fragment and rotamer tables. We compare the Python implementation with the original C program, then check whether poorly reconstructed side chains had a closer match in the candidate pool.
+**How far is a Cα trace from a full atomic structure?**
 
-[Scientific documentation (PDF)](docs/PyPULCHRA_Documentation.pdf) · [LaTeX source](docs/PyPULCHRA_Documentation.tex) · [Presentation](https://github.com/JimmyHsu32774/02601-slides/tree/4104a64538bfca32fcbc2909b2ff2447dee91c28/talks/pypulchra-5min)
+A Cα trace gives us one point per residue. We reimplemented PULCHRA in Python to rebuild the missing heavy atoms and see where the reconstruction loses accuracy. When a side chain ends up in the wrong place, was a closer match in the candidate pool?
+
+[Quick start](#quick-start) · [Results](#what-we-found) · [Scientific documentation (PDF)](docs/PyPULCHRA_Documentation.pdf) · [Presentation](https://02601-slides.pages.dev/talks/pypulchra-5min/)
+
+## What we found
+
+Across 300 proteins, the Python and C outputs differed by **0.003 Å** on average when both kept the input Cα positions. In a separate comparison with experimental structures, using Cα optimization and before clash correction, the average RMSD was **0.46 Å for the backbone** and **2.37 Å for side chains**.
+
+![Python and C output agreement, runtime, reconstruction accuracy, and the effect of clash correction](docs/figures/slides_agreement_accuracy.png)
+
+We used the experimental structures to score every placed candidate. This gives an *oracle* that asks how well we could do if we always picked the closest candidate from the same pool.
+
+![Three cases for a side-chain candidate pool: selected correctly, a close candidate was missed, and no candidate was close enough](docs/figures/slides_candidate_cases.png)
+
+The initial selection got the first side-chain angle (χ₁) within 40° for **59.7%** of eligible residues. The oracle reached **91.9%**. For the whole side chain, **34%** of eligible residues had no candidate within 1 Å of the experimental coordinates. Better selection could recover many χ₁ angles, while recovering the full side chain often requires a better candidate pool.
 
 ## Quick start
 
