@@ -1,6 +1,6 @@
-# PyPULCHRA: Reconstructing Full Atomic Structures from Cα Traces
+# PyPULCHRA: Auditing Side-Chain Reconstruction Errors
 
-A Cα trace gives us one point per residue. We reimplemented PULCHRA in Python to rebuild the missing heavy atoms and see where the reconstruction loses accuracy. When a side chain ends up in the wrong place, was a closer match in the candidate pool?
+When PULCHRA reconstructs a side chain from a Cα trace, does it miss because it picks the wrong candidate or because the pool has no close match? We reimplemented PULCHRA in Python, checked its output against the original C program, and scored the candidates it considered against experimental structures.
 
 [Quick start](#quick-start) · [Results](#what-we-found) · [Scientific documentation (PDF)](docs/PyPULCHRA_Documentation.pdf) · **[Presentation (highly recommended)](https://02601-slides.pages.dev/talks/pypulchra-5min/)**
 
@@ -21,8 +21,8 @@ The initial selection got the first side-chain angle (χ₁) within 40° for **5
 Clone this repository and run the commands below from its root. Use a fresh Python 3.12 environment. The [requirements file](requirements.txt) lists NumPy, SciPy, Matplotlib and pytest.
 
 ```bash
-git clone https://github.com/JimmyHsu32774/PyPULCHRA_eval.git
-cd PyPULCHRA_eval
+git clone https://github.com/JimmyHsu32774/PyPULCHRA.git
+cd PyPULCHRA
 python -m pip install -r requirements.txt
 python tools/demo_1ubq.py
 python analysis_saved.py

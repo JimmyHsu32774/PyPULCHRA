@@ -141,16 +141,24 @@ def summarize_recovery(labels):
 # Author: Tiffany Su
 # Bug fix by OpenAI Codex. Human reviewer: Tiffany Su (assigned as T3 owner).
 def paired_metric_summary(before, after, atol=1e-10):
-    """Compare finite metrics for matching protein IDs using after minus before."""
+    """Compare paired metrics using after minus before and report excluded IDs.
+
+    Unmatched keys appear in only one input, with before-only keys first.
+    Invalid keys appear in both inputs but have a nonnumeric or nonfinite metric.
+    """
     if not isinstance(atol, Real) or not math.isfinite(atol) or atol < 0:
         raise ValueError('atol must be a finite, nonnegative number')
 
     improved_delta, worsened_delta, tied_delta = [], [], []
-    n_invalid = 0
-    for key in before.keys() & after.keys():
-        previous, current = before[key], after[key]
+    unmatched_keys = []
+    invalid_keys = []
+    for key, previous in before.items():
+        if key not in after:
+            unmatched_keys.append(key)
+            continue
+        current = after[key]
         if not all(isinstance(value, Real) and math.isfinite(value) for value in (previous, current)):
-            n_invalid += 1
+            invalid_keys.append(key)
             continue
 
         delta = float(current) - float(previous)
@@ -162,15 +170,18 @@ def paired_metric_summary(before, after, atol=1e-10):
         else:
             tied_delta.append(delta)
 
+    unmatched_keys.extend(key for key in after if key not in before)
     deltas = improved_delta + worsened_delta + tied_delta
     return {
         'n_pairs': len(deltas),
         'mean_delta': float(np.mean(deltas)) if deltas else None,
         'n_improved': len(improved_delta),
-        'n_worsened': len(worsened_delta), 
+        'n_worsened': len(worsened_delta),
         'n_tied': len(tied_delta), 
-        'n_unmatched': len(before.keys() ^ after.keys()),
-        'n_invalid': n_invalid,
+        'n_unmatched': len(unmatched_keys),
+        'n_invalid': len(invalid_keys),
+        'unmatched_keys': unmatched_keys,
+        'invalid_keys': invalid_keys,
     }
 
 

@@ -40,12 +40,13 @@ def test_shared_backbone_fit_does_not_refit_each_candidate():
 
 
 # Human reviewer: Tiffany Su (T3)
-def test_paired_metric_summary_counts_improvements_ties_and_invalid_pairs():
-    before = {'better': 9., 'worse': 3., 'near': 2., 'missing': 4., 'nan': np.nan, 'inf': 8.}
-    after = {'better': 5., 'worse': 4., 'near': 2.125, 'extra': 3., 'nan': 2., 'inf': np.inf}
+def test_paired_metric_summary_counts_pairs_and_records_excluded_ids():
+    before = {'better': 9., 'worse': 3., 'near': 2., 'missing': 4., 'nan': np.nan, 'inf': 8., 'failed': 7.}
+    after = {'better': 5., 'worse': 4., 'near': 2.125, 'extra': 3., 'nan': 2., 'inf': np.inf, 'failed': None}
     assert paired_metric_summary(before, after, atol=0.125) == dict(
         n_pairs=3, mean_delta=pytest.approx(-2.875 / 3), n_improved=1,
-        n_worsened=1, n_tied=1, n_unmatched=2, n_invalid=2,
+        n_worsened=1, n_tied=1, n_unmatched=2, n_invalid=3,
+        unmatched_keys=['missing', 'extra'], invalid_keys=['nan', 'inf', 'failed'],
     )
 
 
@@ -53,9 +54,11 @@ def test_paired_metric_summary_counts_improvements_ties_and_invalid_pairs():
 def test_paired_metric_summary_handles_no_shared_ids_and_a_single_pair():
     assert paired_metric_summary({'before': 1.}, {'after': 2.}) == dict(
         n_pairs=0, mean_delta=None, n_improved=0, n_worsened=0, n_tied=0, n_unmatched=2, n_invalid=0,
+        unmatched_keys=['before', 'after'], invalid_keys=[],
     )
     assert paired_metric_summary({'p': 2.}, {'p': 1.}) == dict(
         n_pairs=1, mean_delta=-1., n_improved=1, n_worsened=0, n_tied=0, n_unmatched=0, n_invalid=0,
+        unmatched_keys=[], invalid_keys=[],
     )
     with pytest.raises(ValueError, match='atol'):
         paired_metric_summary({}, {}, atol=-1.)
