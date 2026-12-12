@@ -243,6 +243,7 @@ def angular_error_deg(a, b, period=360.0):
     return float(abs((a - b + period / 2) % period - period / 2))
 
 
+# Author: OpenAI Codex
 # Human reviewer: Yitian Xiao
 def pdb_paths(path):
     """Return PDB inputs, rejecting missing or empty folders."""

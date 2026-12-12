@@ -1,3 +1,4 @@
+# Human reviewer: Yitian Xiao (Y4 PDB parser)
 import numpy as np
 import pytest
 from pypulchra.function import parse_pdb_atoms

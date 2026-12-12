@@ -3,6 +3,7 @@ import pytest
 
 
 # Test written by Codex.
+# Human reviewer: Jimmy Hsu (I1)
 def test_i1_owns_snapshots_and_rejects_bad_selection():
     from pypulchra.reconstruct import run_reconstruction
     calls = []
@@ -53,6 +54,7 @@ def test_i1_owns_snapshots_and_rejects_bad_selection():
 
 
 # Test written by Codex.
+# Human reviewer: Jimmy Hsu (runner and C6) and Yitian Xiao (Y4 and Y7)
 def test_backbone_example(tmp_path):
     from run import ROOT, run_backbone
     from pypulchra.function import parse_pdb_atoms
@@ -78,6 +80,7 @@ def test_backbone_example(tmp_path):
 
 
 # Test written by Codex.
+# Human reviewer: Tiffany Su (J5/J6) and Yitian Xiao (local frame)
 def test_retrieve_two_conformers_and_place_in_a_rotated_frame():
     from pypulchra.function import make_local_frame
     from pypulchra.reconstruct import retrieve_rotamers, place_candidate
@@ -100,6 +103,7 @@ def test_retrieve_two_conformers_and_place_in_a_rotated_frame():
 
 
 # Test written by Codex.
+# Human reviewer: Caroline Rhoads (clash helpers)
 def test_clash_helpers():
     from pypulchra.clashes import build_excluded_pairs, find_close_pairs
 

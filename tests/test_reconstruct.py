@@ -1,3 +1,4 @@
+# Human reviewer: Caroline Rhoads (Claude-written clash correction tests)
 from copy import deepcopy
 
 import numpy as np

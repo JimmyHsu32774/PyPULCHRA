@@ -1,4 +1,6 @@
 """AI-authored tests migrated from the evaluation notebook acceptance cases."""
+# Author: OpenAI Codex (Y1-Y3, J2-J3, I2 and I3 tests)
+# Human reviewer: Yitian Xiao (notebook evaluation tests)
 from copy import deepcopy
 
 import numpy as np
@@ -218,6 +220,7 @@ def test_stage_and_pool_evaluation():
 
 
 # Test written by Claude.
+# Human reviewer: Caroline Rhoads (C4)
 def test_c4_example_and_labels():
     from pypulchra.evaluate import compare_stage_metrics
     result = compare_stage_metrics({'rmsd': 0.5, 'contacts': 3}, {'rmsd': 0.2, 'contacts': 1})
@@ -231,6 +234,7 @@ def test_c4_example_and_labels():
 
 
 # Test written by Claude.
+# Human reviewer: Caroline Rhoads (C4)
 def test_c4_contacts_do_not_change_label_and_inputs_kept():
     from pypulchra.evaluate import compare_stage_metrics
     before, after = {'rmsd': 0.1, 'contacts': 5}, {'rmsd': 0.4, 'contacts': 0}
@@ -241,6 +245,7 @@ def test_c4_contacts_do_not_change_label_and_inputs_kept():
 
 
 # Test written by Claude.
+# Human reviewer: Caroline Rhoads (C4)
 @pytest.mark.parametrize('bad', [None, [0.1, 1], {'rmsd': 0.1}, {'contacts': 1}, {'rmsd': -0.1, 'contacts': 1},
                                  {'rmsd': np.nan, 'contacts': 1}, {'rmsd': np.inf, 'contacts': 1},
                                  {'rmsd': '0.1', 'contacts': 1}, {'rmsd': 0.1, 'contacts': -1},
@@ -255,6 +260,7 @@ def test_c4_invalid_metrics(bad):
 
 
 # Test written by Claude.
+# Human reviewer: Caroline Rhoads (C4)
 @pytest.mark.parametrize('atol', [-1e-10, np.nan, np.inf, '0.1'])
 def test_c4_invalid_atol(atol):
     from pypulchra.evaluate import compare_stage_metrics

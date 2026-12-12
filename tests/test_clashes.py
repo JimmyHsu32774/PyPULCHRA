@@ -1,3 +1,4 @@
+# Human reviewer: Caroline Rhoads (Claude-written clash tests)
 import numpy as np
 import pytest
 

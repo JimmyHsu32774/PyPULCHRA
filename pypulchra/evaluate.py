@@ -139,59 +139,38 @@ def summarize_recovery(labels):
 
 
 # Author: Tiffany Su
+# Bug fix by OpenAI Codex. Human reviewer: Tiffany Su (assigned as T3 owner).
 def paired_metric_summary(before, after, atol=1e-10):
-    """
-    Compare before and after dictionaries mapping string protein IDs to numeric metrics. 
-    Return info about pairs, invalid data, and unmatched keys; delta=after-before.
-    """
-    # check that dicts have all matching keys
-    if not (before.keys() & after.keys()):
-        print("Dictionaries do not have any matching keys")
-        return {
-            'n_pairs': 0, 
-            'mean_delta': None, 
-            'n_improved': 0, 
-            'n_worsened': 0, 
-            'n_tied': 0, 
-            'n_unmatched': len(before.keys() - after.keys()) + len(after.keys() - before.keys()), 
-            'n_invalid': 0
-        }
-
-    if before.keys() ^ after.keys():
-        print("Only before dict has keys: ", before.keys() - after.keys())
-        print("Only after dict has keys:", after.keys() - before.keys())
+    """Compare finite metrics for matching protein IDs using after minus before."""
+    if not isinstance(atol, Real) or not math.isfinite(atol) or atol < 0:
+        raise ValueError('atol must be a finite, nonnegative number')
 
     improved_delta, worsened_delta, tied_delta = [], [], []
-    invalid = []
+    n_invalid = 0
     for key in before.keys() & after.keys():
-        # check for NaN values
-        if math.isnan(before[key]) or math.isnan(after[key]) or np.isfinite([before[key], after[key]]):
-            invalid.append(key)
-            print(key, "has invalid value in before or after dictionary")
+        previous, current = before[key], after[key]
+        if not all(isinstance(value, Real) and math.isfinite(value) for value in (previous, current)):
+            n_invalid += 1
             continue
 
-        # sort diff into correct list
-        if after[key] - before[key] > atol:
-            improved_delta.append(after[key] - before[key])
-        elif after[key] - before[key] < -atol:
-            worsened_delta.append(after[key] - before[key])
+        delta = float(current) - float(previous)
+        # Negative deltas improve metrics such as RMSD, where smaller is better.
+        if delta < -atol:
+            improved_delta.append(delta)
+        elif delta > atol:
+            worsened_delta.append(delta)
         else:
-            tied_delta.append(after[key] - before[key])
+            tied_delta.append(delta)
 
-    if len(improved_delta + worsened_delta + tied_delta) == 0:
-        mean_delta = None
-    else:
-        mean_delta = np.mean(improved_delta + worsened_delta + tied_delta)
-
+    deltas = improved_delta + worsened_delta + tied_delta
     return {
-        'n_pairs': len(before.keys() & after.keys()), 
-        'mean_delta': mean_delta, 
-        'n_improved': len(improved_delta), 
+        'n_pairs': len(deltas),
+        'mean_delta': float(np.mean(deltas)) if deltas else None,
+        'n_improved': len(improved_delta),
         'n_worsened': len(worsened_delta), 
         'n_tied': len(tied_delta), 
-        'n_unmatched': len(before.keys() - after.keys()) + len(after.keys() - before.keys()), 
-        'n_invalid': len(invalid),
-        'invalid_keys': invalid
+        'n_unmatched': len(before.keys() ^ after.keys()),
+        'n_invalid': n_invalid,
     }
 
 
@@ -217,6 +196,7 @@ def evaluate_chi1(reference_atoms, predicted_atoms, definitions, angle_fn, error
 
 
 # AI-assisted evaluation infrastructure from the notebook reference module.
+# Author: OpenAI Codex (constants and the three helpers below)
 # Human reviewer: Yitian Xiao (constants and the three helpers below)
 BACKBONE_ATOMS = {'N', 'CA', 'C', 'O'}
 ALL_BACKBONE_ATOMS = BACKBONE_ATOMS | {'OXT'}
