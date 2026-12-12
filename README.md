@@ -2,7 +2,7 @@
 
 A Cα trace gives us one point per residue. We reimplemented PULCHRA in Python to rebuild the missing heavy atoms and see where the reconstruction loses accuracy. When a side chain ends up in the wrong place, was a closer match in the candidate pool?
 
-[Quick start](#quick-start) · [Results](#what-we-found) · [Scientific documentation (PDF)](docs/PyPULCHRA_Documentation.pdf) · [Presentation](https://02601-slides.pages.dev/talks/pypulchra-5min/)
+[Quick start](#quick-start) · [Results](#what-we-found) · [Scientific documentation (PDF)](docs/PyPULCHRA_Documentation.pdf) · **[Presentation (highly recommended)](https://02601-slides.pages.dev/talks/pypulchra-5min/)**
 
 ## What we found
 
